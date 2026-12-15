@@ -5,7 +5,7 @@
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:#04150f;color:#f5ecd7;font-family:"PingFang TC","Microsoft JhengHei",sans-serif;overflow:hidden;position:fixed;inset:0}
-#stage{position:absolute;left:0;top:0;transform-origin:center center;overflow:hidden;
+#stage{position:absolute;left:0;top:0;width:100%;height:100%;transform-origin:center center;overflow:hidden;
  background:radial-gradient(ellipse 120% 90% at 50% 0%,#0e6b47,#08402c 55%,#04231a)}
 #tableArc{position:absolute;left:50%;top:6%;width:150%;height:130%;transform:translateX(-50%);
  border:14px solid #6b4423;border-radius:50%;background:radial-gradient(ellipse at 50% 30%,#117a52,#0a4d34 65%,#063626);
@@ -448,8 +448,7 @@ function sendChat(){const v=$('chatInput').value.trim();if(v){act('chat',{text:v
 function quickChat(t){act('chat',{text:t});}
 function renderMenu(){
   const s=S.settings; let h='';
-  h+='<p class="note">房間邀請碼 <b style="color:#ffe27a;font-size:18px">'+S.code+'</b>　
-    <button class="act" onclick="copyInvite()">複製邀請連結</button></p>';
+  h+='<p class="note">房間邀請碼 <b style="color:#ffe27a;font-size:18px">'+S.code+'</b>　<button class="act" onclick="copyInvite()">複製邀請連結</button></p>';
   h+='<p class="note">戰局目標：'+GOALS[S.goalLocked||s.goal]+(S.goalLocked?'（本局已鎖定）':'')
     +' · 電腦配合度：'+COOPS[s.coop]+' · 限紅 '+s.minBet+'–'+fmt(s.maxBet)
     +' · 行動時限 '+s.actionSec+' 秒</p>';
