@@ -116,17 +116,59 @@ button{font-family:inherit;cursor:pointer}
 #stage.compact #followRow{bottom:182px}
 #stage.compact .zone{min-width:72px;padding:6px}
 #stage.compact .zone.main{min-width:100px}
+
+/* ===== 質感升級：Canvas 場景層 ===== */
+#tableArc{display:none}
+#scene{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;transform-origin:50% 62%}
+#tableLayer{position:absolute;inset:0;z-index:5;transform-origin:50% 62%;will-change:transform}
+#tray{visibility:hidden}
+.glass{background:linear-gradient(160deg,rgba(16,48,36,.72),rgba(6,26,19,.82));backdrop-filter:blur(10px) saturate(1.2);
+ border:1px solid rgba(232,201,106,.55);box-shadow:0 6px 18px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,240,200,.18)}
+#lobby .box{padding:24px 22px;border-radius:18px}
+#lobby h1{font-size:30px;background:linear-gradient(180deg,#fff3c4,#e8c96a 45%,#a87f24);
+ -webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;letter-spacing:3px}
+#lobby .sub{color:#e8c96a;letter-spacing:4px;font-size:11px;margin-top:2px}
+.seat{border-radius:14px}
+.seat.turn{border-color:#ffe27a;box-shadow:0 0 22px rgba(255,226,122,.75),inset 0 0 18px rgba(255,226,122,.15)}
+.card{border-radius:7px;background:linear-gradient(160deg,#ffffff,#f2ecdd 70%,#ddd3ba);
+ box-shadow:0 4px 10px rgba(0,0,0,.55),inset 0 0 0 1px rgba(120,90,20,.25)}
+.card.back{background:repeating-linear-gradient(45deg,#8a1f30 0 6px,#641423 6px 12px);
+ border:2px solid #e8c96a;box-shadow:0 4px 10px rgba(0,0,0,.55),inset 0 0 0 3px rgba(255,240,200,.35)}
+.card.deal-hidden{opacity:0}
+.card.flip-in{animation:flipIn .55s cubic-bezier(.2,.7,.3,1.2)}
+@keyframes flipIn{0%{transform:rotateY(90deg) scale(1.15)}100%{transform:rotateY(0) scale(1)}}
+.badge{display:inline-block;padding:1px 8px;border-radius:999px;font-size:11px;font-weight:900;letter-spacing:1px;
+ animation:badgePop .5s cubic-bezier(.2,1.6,.4,1)}
+.badge.bust{background:linear-gradient(#c0392b,#7b1e14);color:#fff}
+.badge.bj{background:linear-gradient(#ffe27a,#c9a227);color:#231a04}
+@keyframes badgePop{0%{transform:scale(.3);opacity:0}100%{transform:scale(1);opacity:1}}
+.zone{background:linear-gradient(160deg,rgba(10,52,38,.78),rgba(5,30,22,.85));backdrop-filter:blur(6px);
+ box-shadow:0 5px 14px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,240,200,.15)}
+.zone.main{background:linear-gradient(160deg,rgba(140,26,40,.72),rgba(80,12,24,.85))}
+.chip{box-shadow:0 4px 8px rgba(0,0,0,.6),inset 0 -3px 5px rgba(0,0,0,.45),inset 0 3px 4px rgba(255,255,255,.35)}
+#banner{position:absolute;left:50%;top:34%;transform:translate(-50%,-50%) scale(.8);z-index:35;text-align:center;
+ pointer-events:none;opacity:0;transition:opacity .25s,transform .35s cubic-bezier(.2,1.5,.4,1)}
+#banner.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+#banner .bt{font-size:44px;font-weight:900;letter-spacing:6px;
+ background:linear-gradient(180deg,#fff6cf,#e8c96a 50%,#9a741f);-webkit-background-clip:text;background-clip:text;
+ color:transparent;filter:drop-shadow(0 3px 8px rgba(0,0,0,.8))}
+#banner .bs{font-size:16px;font-weight:700;color:#fff3c4;text-shadow:0 2px 6px #000;margin-top:2px}
+#stage.compact #banner .bt{font-size:34px}
+.animrow{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:10px;font-size:13px}
+.animrow select{padding:7px;border-radius:8px;border:1px solid #d4af37;background:#0a2e22;color:#fff;font-size:14px}
 </style></head><body>
 <div id="stage">
 <div id="tableArc"></div>
+<canvas id="scene"></canvas>
 <div id="lobby"><div class="box glass">
- <h1>21 點連線同桌</h1>
+ <h1>21 點連線同桌</h1><div class="sub">BLACKJACK · TEAM TABLE</div>
  <p>虛擬籌碼團隊練習：開房邀請朋友同桌打莊家，空位電腦補。<br>不用註冊，輸入暱稱即可入座。</p>
  <input id="nick" maxlength="12" placeholder="你的暱稱">
  <button class="bigbtn" onclick="createRoom()">開房間（當房主）</button>
  <div class="row"><input id="joinCode" maxlength="6" inputmode="numeric" placeholder="6 位邀請碼">
  <button class="ghostbtn" style="margin-top:6px" onclick="joinRoom()">加入房間</button></div>
  <button class="ghostbtn" onclick="goFullscreen()">全螢幕橫式</button>
+ <div class="animrow"><span>動畫</span><select id="animSelLobby" onchange="setAnimMode(this.value)"><option value="full">完整</option><option value="simple">簡化</option><option value="off">關閉</option></select></div>
  <p id="lobbyMsg" style="color:#ffb3b3"></p>
  <p class="note">免費伺服器閒置約 15 分鐘會休眠，喚醒約 1 分鐘；重啟後房間消失需重新開房。</p>
 </div></div>
@@ -145,6 +187,7 @@ button{font-family:inherit;cursor:pointer}
   <button class="tbtn glass" onclick="openPanel('menuPanel')">選單</button>
  </div>
  <div id="timerBar"></div>
+ <div id="tableLayer">
  <div id="dealerZone">
   <div id="tray"><i style="background:#c0392b"></i><i style="background:#2471a3"></i><i style="background:#229954"></i><i style="background:#111"></i><i style="background:#7d3c98"></i><i style="background:#c9a227"></i></div>
   <div id="dealerCards"></div>
@@ -159,6 +202,8 @@ button{font-family:inherit;cursor:pointer}
   <div id="actRow"></div>
  </div>
  <div id="flyLayer"></div>
+ </div>
+ <div id="banner"><div class="bt"></div><div class="bs"></div></div>
 </div>
 <div id="toast" class="glass"></div>
 
@@ -218,7 +263,7 @@ function fitStage(){
     st.classList.toggle('compact',h<=430);
   }
 }
-function fitSoon(){fitStage();setTimeout(fitStage,60);setTimeout(fitStage,300);}
+function fitSoon(){fitStage();setTimeout(()=>{fitStage();if(window.resizeScene)resizeScene();},60);setTimeout(()=>{fitStage();if(window.resizeScene)resizeScene();},300);}
 window.addEventListener('resize',fitStage);
 window.addEventListener('orientationchange',fitSoon);
 document.addEventListener('fullscreenchange',fitSoon);
@@ -243,7 +288,7 @@ async function createRoom(){try{const j=await api('/api/create',{name:$('nick').
   code=j.code;token=j.token;save();enter(j.state);toast('房間已建立，邀請碼 '+code);}catch(e){$('lobbyMsg').textContent=e.message;}}
 async function joinRoom(){try{const j=await api('/api/join',{code:$('joinCode').value.trim(),name:$('nick').value||'玩家'});
   code=j.code;token=j.token;save();enter(j.state);}catch(e){$('lobbyMsg').textContent=e.message;}}
-function enter(state){$('lobby').style.display='none';$('game').style.display='block';S=state;render();}
+function enter(state){$('lobby').style.display='none';$('game').style.display='block';S=state;prevSnap=null;displayBal=null;buildScene();render();}
 async function act(type,extra){try{const j=await api('/api/action',{code,token,type,...extra});S=j.state;render();}
   catch(e){toast(e.message);}}
 async function poll(){ if(!code||!token||!S) return;
@@ -272,10 +317,12 @@ function beep(f,d){ if(!soundOn) return; try{
   const o=ctx.createOscillator(),g=ctx.createGain(); o.frequency.value=f; o.type='sine';
   g.gain.setValueAtTime(.12,ctx.currentTime); g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+d);
   o.connect(g).connect(ctx.destination); o.start(); o.stop(ctx.currentTime+d);}catch(e){} }
-function cardHTML(c,cls){ if(!c) return '<div class="card back '+(cls||'')+'"></div>';
+function cardHTML(c,cls,key){ const hid=key&&pendingCards.has(key)&&performance.now()<pendingCards.get(key)?' deal-hidden':'';
+  const flip=key&&recentFx.has('flip'+key)&&performance.now()-recentFx.get('flip'+key)<900?' flip-in':'';
+  if(!c) return '<div class="card back '+(cls||'')+hid+'"></div>';
   const suits={S:'♠',H:'♥',D:'♦',C:'♣'}; const rank=c.r===1?'A':c.r===11?'J':c.r===12?'Q':c.r===13?'K':c.r;
   const red=(c.s==='H'||c.s==='D')?' red':'';
-  return '<div class="card'+red+' '+(cls||'')+'"><div>'+rank+'</div><div class="suit">'+suits[c.s]+'</div></div>'; }
+  return '<div class="card'+red+' '+(cls||'')+hid+flip+'"><div>'+rank+'</div><div class="suit">'+suits[c.s]+'</div></div>'; }
 function betLine(p){
   const b=p.bets, parts=[];
   if(b.main)parts.push('主注 '+fmt(b.main));
@@ -289,9 +336,13 @@ function betLine(p){
   if(p.evenMoney)parts.push('Even Money');
   return parts.join(' · ');
 }
-function handHTML(h,cls,cur){
+function handHTML(h,cls,cur,pid,hi){
+  const badgeKey='badge'+pid+hi;
+  const showBadge=recentFx.has(badgeKey)&&performance.now()-recentFx.get(badgeKey)<1600;
   return '<div class="handbox'+(cur?' cur':'')+'"><div class="handrow" style="min-height:0">'
-    +h.cards.map(c=>cardHTML(c,cls)).join('')+'</div>'
+    +h.cards.map((c,ci)=>cardHTML(c,cls,pid+'-'+hi+'-'+ci)).join('')+'</div>'
+    +(showBadge&&(h.bj||h.total>21)?'<div><span class="badge '+(h.bj?'bj':'bust')+'">'
+      +(h.bj?'BLACKJACK':'爆牌')+'</span></div>':'')
     +'<div class="pts">'+(h.bj?'Blackjack':(h.soft&&h.total<21?'軟':'')+h.total)
     +(h.doubled?' · 加倍':'')+' · 注 '+fmt(h.bet)+'</div>'
     +(h.result?'<div class="result '+(h.net>0?'win':h.net<0?'lose':'')+'">'+h.result+' '+fmtS(h.net)+'</div>':'')
@@ -309,6 +360,11 @@ function renderTimer(){
 function render(){
   if(!S) return;
   const m=me(); if(!m) return;
+  const fxEvents=detectFx(prevSnap,S);
+  if(displayBal==null)displayBal=m.balance;
+  else if(!balAnim&&performance.now()>=settleHoldUntil&&m.balance!==displayBal
+    &&!(prevSnap&&prevSnap.phase!=='settled'&&S.phase==='settled'))
+    balAnim={from:displayBal,to:m.balance,t0:performance.now(),dur:600};
   const phaseNames={betting:'下注階段',insurance:'保險階段',playing:'行動階段',dealer:'莊家結算',settled:'本局結算'};
   $('plaque').innerHTML='房間 <b>'+S.code+'</b> · 第 '+(S.round+(S.phase==='settled'?0:1))+' 局<br>'
     +(S.settings.tableType==='csm'?'澳門CSM':'學習牌靴')+' · 軟17'+(S.settings.hitSoft17?'要':'停')
@@ -321,10 +377,10 @@ function render(){
     status=cur?(cur.id===S.meId?'輪到你行動！':'等待 '+cur.name+' 行動…'):''; }
   else if(S.phase==='settled'&&S.review) status='全隊損益 '+fmtS(S.review.teamNet)+' · 莊家 '+S.review.dealerTotal+(S.review.dealerBj?' BJ':'');
   $('status').textContent=status;
-  $('balanceBtn').textContent='餘額 '+fmt(m.balance);
+  $('balanceBtn').textContent='餘額 '+fmt(displayBal==null?m.balance:displayBal);
   $('soundBtn').textContent=soundOn?'音效開':'靜音';
   // 莊家
-  $('dealerCards').innerHTML=S.dealer.map(c=>cardHTML(c,'')).join('')||'<div class="note">等待發牌</div>';
+  $('dealerCards').innerHTML=S.dealer.map((c,ci)=>cardHTML(c,'','d'+ci)).join('')||'<div class="note">等待發牌</div>';
   $('dealerPts').textContent=S.dealer.length?S.dealerTotal+(S.dealer[1]?'':' + ?'):'';
   // 其他座位：依邏輯順序，我左右兩側
   const myIdx=S.players.findIndex(p=>p.id===S.meId);
@@ -335,12 +391,12 @@ function render(){
   const right=others.filter(x=>x.off<=S.players.length/2).sort((a,b)=>a.off-b.off);
   const seatHTML=({p})=>{
     const turn=S.phase==='playing'&&S.players[S.turnSeat]&&S.players[S.turnSeat].id===p.id;
-    return '<div class="seat glass'+(turn?' turn':'')+(p.online?'':' off')+'">'
+    return '<div class="seat glass'+(turn?' turn':'')+(p.online?'':' off')+'" data-seat="'+p.id+'">'
       +'<div class="nm">'+(p.isHost?'👑 ':'')+escapeHtml(p.name)+(p.ready&&S.phase==='betting'?' ✓':'')+'</div>'
       +'<div class="meta">'+(p.isAI?p.tag+' · '+p.moodLabel+(p.streak?' · '+(p.streak>0?'連贏':'連輸')+Math.abs(p.streak):'')
         :(p.online?'真人':'斷線中'))+'</div>'
       +'<div class="bal">'+fmt(p.balance)+'</div>'
-      +'<div class="handrow">'+(p.hands.length?p.hands.map((h,hi)=>handHTML(h,'small',turn&&hi===S.turnHand)).join('')
+      +'<div class="handrow">'+(p.hands.length?p.hands.map((h,hi)=>handHTML(h,'small',turn&&hi===S.turnHand,p.id,hi)).join('')
         :'<div class="note" style="align-self:center">'+(S.phase==='betting'?(p.bets.main?'已下注':'思考中'):'未下注')+'</div>')+'</div>'
       +'<div class="betline">'+betLine(p)+'</div></div>';
   };
@@ -355,14 +411,14 @@ function render(){
     const zones=[['minus13','-13','<13 賠1:1'],['pair','對子','11:1'],['main','主注','BJ 3:2'],
       ['plus13','+13','>13 賠1:1'],['p213','21+3','最高100:1']];
     $('betZones').innerHTML=zones.map(([z,n,o])=>'<button class="zone'+(z==='main'?' main':'')
-      +'" onclick="placeBet(\''+z+'\')"><div class="zn">'+n+'</div><div class="zo">'+o+'</div>'
+      +'" data-zone="'+z+'" onclick="placeBet(\''+z+'\')"><div class="zn">'+n+'</div><div class="zo">'+o+'</div>'
       +'<div class="za">'+(m.bets[z]?fmt(m.bets[z]):'')+'</div></button>').join('');
     $('followRow').innerHTML=S.players.filter(p=>p.id!==S.meId).map(p=>
       '<button class="fbtn" onclick="placeFollow(\''+p.id+'\')">押 '+escapeHtml(p.name.replace('（電腦）',''))
       +((m.bets.follow[p.id])?' '+fmt(m.bets.follow[p.id]):'')+'</button>').join('');
   } else {
     const myTurn=S.phase==='playing'&&S.players[S.turnSeat]&&S.players[S.turnSeat].id===S.meId;
-    $('myHands').innerHTML=m.hands.length?m.hands.map((h,hi)=>handHTML(h,'big',myTurn&&hi===S.turnHand)).join('')
+    $('myHands').innerHTML=m.hands.length?m.hands.map((h,hi)=>handHTML(h,'big',myTurn&&hi===S.turnHand,m.id,hi)).join('')
       :'<div class="note">本局未下注，觀戰中</div>';
     $('myInfo').innerHTML=escapeHtml(m.name)+' · 餘額 <span class="bal">'+fmt(m.balance)+'</span>'
       +(betLine(m)?' · '+betLine(m):'');
@@ -374,13 +430,16 @@ function render(){
     if(S.phase==='playing') beep(660,.12);
     lastPhase=S.phase;
   }
+  prevSnap=snapOf(S);
+  launchFx(fxEvents);
+  updateCamera();
   if($('checkPanel').classList.contains('open')) renderCheck();
   if($('reviewPanel').classList.contains('open')) renderReview();
   if($('chatPanel').classList.contains('open')) renderChat();
   if($('menuPanel').classList.contains('open')) renderMenu();
 }
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-function settleFx(m){
+function settleFx(m){ /* 結算動畫改由 settleSequence 處理 */ if(true)return;
   beep(m.lastNet>0?880:m.lastNet<0?220:440,.35);
   const layer=$('flyLayer'); layer.innerHTML='';
   const el=document.createElement('div'); el.className='fly';
@@ -432,8 +491,14 @@ function renderBottom(m){
   }
   $('actRow').innerHTML=A.join('');
 }
-function placeBet(zone){ beep(520,.06); act('bet',{zone,amount:selChip}); }
-function placeFollow(id){ beep(520,.06); act('bet',{zone:'follow',targetId:id,amount:selChip}); }
+function placeBet(zone){ chipSound();
+  const chipEl=document.querySelector('.chip.sel'), zoneEl=document.querySelector('[data-zone="'+zone+'"]');
+  if(chipEl&&zoneEl)flyChips(localCenter(chipEl),localCenter(zoneEl),1,fmt(selChip),'#ffe27a',0);
+  act('bet',{zone,amount:selChip}); }
+function placeFollow(id){ chipSound();
+  const chipEl=document.querySelector('.chip.sel');
+  if(chipEl)flyChips(localCenter(chipEl),seatCenter(id),1,fmt(selChip),'#9fd8ff',0);
+  act('bet',{zone:'follow',targetId:id,amount:selChip}); }
 async function topup(mode,amount){ await act('topup',{mode,amount}); closePanels(); }
 function openPanel(id){ closePanels(); $(id).classList.add('open');
   if(id==='menuPanel')renderMenu(); if(id==='checkPanel')renderCheck();
@@ -449,6 +514,10 @@ function quickChat(t){act('chat',{text:t});}
 function renderMenu(){
   const s=S.settings; let h='';
   h+='<p class="note">房間邀請碼 <b style="color:#ffe27a;font-size:18px">'+S.code+'</b>　<button class="act" onclick="copyInvite()">複製邀請連結</button></p>';
+  h+='<div class="setrow"><span>動畫質感</span><select id="animSelMenu" onchange="setAnimMode(this.value)">'
+    +'<option value="full"'+(animMode==='full'?' selected':'')+'>完整</option>'
+    +'<option value="simple"'+(animMode==='simple'?' selected':'')+'>簡化</option>'
+    +'<option value="off"'+(animMode==='off'?' selected':'')+'>關閉</option></select></div>';
   h+='<p class="note">戰局目標：'+GOALS[S.goalLocked||s.goal]+(S.goalLocked?'（本局已鎖定）':'')
     +' · 電腦配合度：'+COOPS[s.coop]+' · 限紅 '+s.minBet+'–'+fmt(s.maxBet)
     +' · 行動時限 '+s.actionSec+' 秒</p>';
@@ -626,4 +695,430 @@ function renderCheck(){
     +'分牌 EV 未列（近似複雜），依基本策略：A、8 必分，10、5 不分。</p>';
   $('checkBody').innerHTML=h;
 }
+// ---------- 質感升級：Canvas 場景 / 荷官手 / 動畫節奏 / 鏡頭 ----------
+let animMode=localStorage.getItem('bj-anim')||'full';
+function setAnimMode(v){animMode=v;localStorage.setItem('bj-anim',v);
+  const a=$('animSelLobby'); if(a)a.value=v; const b=$('animSelMenu'); if(b)b.value=v;
+  if(v==='off'){flyers.length=0;pendingCards.clear();cam.ts=1;cam.tx=0;cam.ty=0;} }
+const scene=$('scene'), sctx=scene.getContext('2d');
+let sceneW=0,sceneH=0,sceneDpr=1,prerender=null;
+const flyers=[], pendingCards=new Map(), recentFx=new Map();
+const cam={s:1,x:0,y:0,ts:1,tx:0,ty:0};
+let displayBal=null, balAnim=null, prevSnap=null, settleHoldUntil=0;
+const handL={x:0,y:0,tx:0,ty:0,pose:'idle'}, handR={x:0,y:0,tx:0,ty:0,pose:'idle'};
+let handMode='idle', handModeUntil=0, fpsCount=0, fpsT=performance.now();
+window.__bjFps=0; window.__bjSceneReady=false;
+const easeIO=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+const easeOut=t=>1-Math.pow(1-t,3);
+function stageSize(){const st=$('stage');return{w:st.clientWidth||innerWidth,h:st.clientHeight||innerHeight};}
+function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);
+  c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();}
+function tablePath(c,w,h,inset){
+  const x0=w*.045+inset,x1=w*.955-inset,top=30+inset*.6,bot=h*1.02-inset;
+  c.beginPath();c.moveTo(x0,top);c.lineTo(x1,top);
+  c.quadraticCurveTo(w*1.01,h*.52,w*.80,bot-inset*.4);
+  c.quadraticCurveTo(w*.5,bot+h*.10,w*.20,bot-inset*.4);
+  c.quadraticCurveTo(-w*.01,h*.52,x0,top);c.closePath();
+}
+function arcText(c,text,cx,cy,r,a0,a1,size,color){
+  c.save();c.font='700 '+size+'px Georgia,serif';c.fillStyle=color;c.textAlign='center';c.textBaseline='middle';
+  const n=text.length;
+  for(let i=0;i<n;i++){const a=a0+(a1-a0)*(n===1?.5:i/(n-1));
+    c.save();c.translate(cx+Math.cos(a)*r,cy+Math.sin(a)*r);c.rotate(a-Math.PI/2);
+    c.fillText(text[i],0,0);c.restore();}
+  c.restore();
+}
+function chipStack(c,x,y,color,n,r){
+  for(let i=0;i<n;i++){const yy=y-i*r*.42;
+    c.beginPath();c.ellipse(x,yy+r*.34,r,r*.36,0,0,7);c.fillStyle='rgba(0,0,0,.35)';c.fill();
+    c.beginPath();c.ellipse(x,yy,r,r*.38,0,0,7);c.fillStyle=color;c.fill();
+    c.lineWidth=2;c.setLineDash([4,4]);c.strokeStyle='rgba(255,255,255,.9)';c.stroke();c.setLineDash([]);
+    c.beginPath();c.ellipse(x,yy,r*.55,r*.2,0,0,7);c.fillStyle='rgba(255,255,255,.18)';c.fill();}
+}
+function buildScene(){
+  const {w,h}=stageSize(); if(w<50||h<50)return;
+  sceneW=w;sceneH=h;sceneDpr=Math.min(animMode==='full'?1.5:1,window.devicePixelRatio||1);
+  scene.width=w*sceneDpr;scene.height=h*sceneDpr;
+  prerender=document.createElement('canvas');prerender.width=w*sceneDpr;prerender.height=h*sceneDpr;
+  const c=prerender.getContext('2d');c.scale(sceneDpr,sceneDpr);
+  // 背景
+  let g=c.createRadialGradient(w/2,-h*.2,50,w/2,h*.5,w*.9);
+  g.addColorStop(0,'#0d4a32');g.addColorStop(.55,'#063626');g.addColorStop(1,'#02120c');
+  c.fillStyle=g;c.fillRect(0,0,w,h);
+  // 胡桃木緣
+  tablePath(c,w,h,0);
+  g=c.createLinearGradient(0,0,w,h);g.addColorStop(0,'#7a4a22');g.addColorStop(.5,'#4c2c12');g.addColorStop(1,'#6b3f1c');
+  c.fillStyle=g;c.fill();c.lineWidth=2;c.strokeStyle='rgba(232,201,106,.5)';c.stroke();
+  // 木紋
+  c.save();tablePath(c,w,h,0);c.clip();c.strokeStyle='rgba(0,0,0,.18)';c.lineWidth=1;
+  for(let i=0;i<46;i++){c.beginPath();const y=Math.random()*h;
+    c.moveTo(0,y);c.bezierCurveTo(w*.3,y+6-Math.random()*12,w*.7,y-6+Math.random()*12,w,y);c.stroke();}
+  c.restore();
+  // 皮革扶手
+  tablePath(c,w,h,13);
+  g=c.createLinearGradient(0,20,0,h);g.addColorStop(0,'#3a2417');g.addColorStop(1,'#241408');
+  c.fillStyle=g;c.fill();
+  c.save();tablePath(c,w,h,13);c.clip();c.strokeStyle='rgba(232,201,106,.35)';
+  c.setLineDash([5,5]);tablePath(c,w,h,20);c.stroke();c.setLineDash([]);c.restore();
+  // 絨面
+  tablePath(c,w,h,30);
+  g=c.createRadialGradient(w/2,h*.34,40,w/2,h*.55,w*.75);
+  g.addColorStop(0,'#147a52');g.addColorStop(.55,'#0a4d34');g.addColorStop(1,'#052e20');
+  c.fillStyle=g;c.fill();
+  c.save();tablePath(c,w,h,30);c.clip();
+  // 絨面細紋噪點（預繪，不逐幀）
+  for(let i=0;i<2600;i++){c.fillStyle=Math.random()<.5?'rgba(255,255,255,.028)':'rgba(0,0,0,.05)';
+    c.fillRect(w*.05+Math.random()*w*.9,30+Math.random()*h*.95,1.4,1.4);}
+  // 中央暖光池
+  g=c.createRadialGradient(w/2,h*.40,10,w/2,h*.40,w*.42);
+  g.addColorStop(0,'rgba(255,226,150,.20)');g.addColorStop(1,'rgba(255,226,150,0)');
+  c.fillStyle=g;c.fillRect(0,0,w,h);
+  // 燙金弧字
+  arcText(c,'BLACKJACK PAYS 3 TO 2',w/2,h*.14,Math.min(w*.315,h*.60),Math.PI*.74,Math.PI*.26,Math.max(11,w*.016),'rgba(232,201,106,.85)');
+  arcText(c,'INSURANCE PAYS 2 TO 1',w/2,h*.14,Math.min(w*.27,h*.51),Math.PI*.72,Math.PI*.28,Math.max(9,w*.013),'rgba(232,201,106,.6)');
+  // 下注圈淡淡金圈（座位弧）
+  c.strokeStyle='rgba(232,201,106,.28)';c.lineWidth=1.6;
+  [.14,.31,.5,.69,.86].forEach(fx=>{c.beginPath();
+    c.ellipse(w*fx,h*.755,Math.min(52,w*.062),Math.min(30,h*.075),0,0,7);c.stroke();});
+  c.restore();
+  // 籌碼盤（正中間，透視盤 + 圓柱籌碼堆）
+  const tx=w/2,ty=58;
+  c.save();c.translate(tx,ty);
+  c.beginPath();c.ellipse(0,10,96,17,0,0,7);c.fillStyle='rgba(0,0,0,.45)';c.fill();
+  g=c.createLinearGradient(-96,0,96,0);g.addColorStop(0,'#2b2b2b');g.addColorStop(.5,'#565656');g.addColorStop(1,'#1c1c1c');
+  rr(c,-96,-14,192,28,9);c.fillStyle=g;c.fill();c.lineWidth=2;c.strokeStyle='#c9a227';c.stroke();
+  rr(c,-88,-9,176,18,6);c.fillStyle='rgba(0,0,0,.5)';c.fill();
+  const cols=['#c0392b','#2471a3','#229954','#111111','#7d3c98','#c9a227'];
+  cols.forEach((col,i)=>chipStack(c,-72+i*29,2,col,3+(i%3),12));
+  c.restore();
+  // 牌靴（右）與棄牌區（左）對稱
+  drawShoe(c,w*.885,92,-.32); drawDiscard(c,w*.115,92,.32);
+  window.__bjSceneReady=true;
+}
+function drawShoe(c,x,y,rot){
+  c.save();c.translate(x,y);c.rotate(rot);
+  c.beginPath();c.ellipse(4,26,44,10,0,0,7);c.fillStyle='rgba(0,0,0,.4)';c.fill();
+  let g=c.createLinearGradient(-40,0,40,0);g.addColorStop(0,'#3d3d46');g.addColorStop(.5,'#17171d');g.addColorStop(1,'#2e2e38');
+  rr(c,-42,-26,84,52,8);c.fillStyle=g;c.fill();c.lineWidth=1.6;c.strokeStyle='rgba(232,201,106,.65)';c.stroke();
+  rr(c,-38,-19,48,38,5);c.fillStyle='#f4efe2';c.fill();
+  c.save();rr(c,-34,-19,52,38,5);c.clip();
+  c.fillStyle='#8a1f30';for(let i=-4;i<8;i++){c.save();c.translate(i*9,0);c.rotate(.7);c.fillRect(-2,-30,4,60);c.restore();}
+  c.restore();rr(c,-34,-19,52,38,5);c.strokeStyle='#e8c96a';c.stroke();
+  c.fillStyle='rgba(232,201,106,.9)';c.font='700 9px Georgia,serif';c.textAlign='center';c.fillText('SHOE',24,22);
+  c.restore();
+}
+function drawDiscard(c,x,y,rot){
+  c.save();c.translate(x,y);c.rotate(rot);
+  c.beginPath();c.ellipse(0,24,42,9,0,0,7);c.fillStyle='rgba(0,0,0,.4)';c.fill();
+  rr(c,-40,-22,80,46,8);c.fillStyle='rgba(10,24,18,.85)';c.fill();
+  c.lineWidth=1.6;c.strokeStyle='rgba(232,201,106,.5)';c.stroke();
+  for(let i=0;i<3;i++){c.save();c.translate(-14+i*14,-2+i*2);c.rotate(-.18+i*.16);
+    rr(c,-13,-19,26,38,3);c.fillStyle='#e9e2cf';c.fill();c.strokeStyle='#b8a878';c.stroke();c.restore();}
+  c.fillStyle='rgba(232,201,106,.85)';c.font='700 9px Georgia,serif';c.textAlign='center';c.fillText('DISCARD',0,34);
+  c.restore();
+}
+function shoePos(){return{x:sceneW*.885,y:92};}
+function trayPos(){return{x:sceneW/2,y:58};}
+function localCenter(el){
+  if(!el)return{x:sceneW/2,y:sceneH/2};
+  let x=0,y=0,n=el;
+  while(n&&n.id!=='stage'){x+=n.offsetLeft||0;y+=n.offsetTop||0;n=n.offsetParent;}
+  return{x:x+el.offsetWidth/2,y:y+el.offsetHeight/2};
+}
+function seatCenter(id){
+  if(S&&id===S.meId){const z=$('myZone');if(z&&z.style.display!=='none')return localCenter(z);
+    return localCenter($('betZones'));}
+  return localCenter(document.querySelector('[data-seat="'+id+'"]'));
+}
+// 荷官手（只留手掌/手腕/短袖口，原創 Canvas 繪製）
+function drawHand(c,x,y,flip,pose,alpha,scale){
+  c.save();c.translate(x,y);c.scale(flip*scale,scale);c.globalAlpha=alpha;
+  // 接觸影
+  c.beginPath();c.ellipse(6,34,34,9,0,0,7);c.fillStyle='rgba(0,0,0,.35)';c.fill();
+  // 袖口（短，收尾於手腕上方）
+  let g=c.createLinearGradient(-16,-70,16,-70);g.addColorStop(0,'#1b1f2a');g.addColorStop(.5,'#333a4d');g.addColorStop(1,'#141824');
+  c.beginPath();c.moveTo(-17,-72);c.lineTo(17,-72);c.lineTo(13,-34);c.lineTo(-13,-34);c.closePath();
+  c.fillStyle=g;c.fill();c.strokeStyle='rgba(232,201,106,.55)';c.lineWidth=1.4;c.stroke();
+  c.fillStyle='#f2ecdd';c.fillRect(-13,-38,26,5); // 襯衫袖口邊
+  // 手腕+手掌
+  g=c.createLinearGradient(-14,0,16,0);g.addColorStop(0,'#c98d64');g.addColorStop(.5,'#e8b48c');g.addColorStop(1,'#b87a52');
+  c.beginPath();c.moveTo(-11,-34);c.quadraticCurveTo(-17,-6,-13,12);
+  c.quadraticCurveTo(-10,28,2,30);c.quadraticCurveTo(16,30,17,12);
+  c.quadraticCurveTo(17,-8,11,-34);c.closePath();c.fillStyle=g;c.fill();
+  c.strokeStyle='rgba(120,70,40,.45)';c.lineWidth=1;c.stroke();
+  // 手指（依姿勢）
+  const fingers={
+    idle:[[-11,24,-14,40,-9,47],[-4,29,-5,47,0,52],[4,30,5,47,10,50],[12,26,16,40,20,44]],
+    pinch:[[-11,24,-13,38,-6,44],[-3,29,-1,44,4,47],[5,29,10,40,15,40],[12,25,17,34,21,35]],
+    point:[[-11,24,-14,38,-9,44],[-3,29,-2,52,1,60],[5,29,9,40,14,40],[12,25,17,34,21,35]],
+    push:[[-11,24,-13,44,-9,52],[-4,29,-5,52,-1,58],[4,30,5,52,9,56],[12,26,15,44,19,50]]
+  }[pose]||[];
+  c.lineCap='round';
+  fingers.forEach((f,i)=>{c.beginPath();c.moveTo(f[0],f[1]);
+    c.quadraticCurveTo(f[2],f[3],f[4],f[5]);
+    c.lineWidth=i===1?8.5:7.5;c.strokeStyle='#e0a87e';c.stroke();
+    c.lineWidth=2;c.strokeStyle='rgba(255,220,190,.5)';
+    c.beginPath();c.moveTo(f[0]-1.5,f[1]);c.quadraticCurveTo(f[2]-1.5,f[3],f[4]-1.5,f[5]);c.stroke();});
+  // 拇指
+  const th=pose==='pinch'?[-13,8,-22,26,-8,42]:pose==='point'?[-13,8,-24,20,-20,32]:[-13,8,-24,24,-16,38];
+  c.beginPath();c.moveTo(th[0],th[1]);c.quadraticCurveTo(th[2],th[3],th[4],th[5]);
+  c.lineWidth=8.5;c.strokeStyle='#dfa67c';c.stroke();
+  // 指甲微光
+  c.fillStyle='rgba(255,235,220,.75)';
+  fingers.forEach(f=>{c.beginPath();c.ellipse(f[4],f[5],2.4,3.2,0,0,7);c.fill();});
+  c.restore();
+}
+function drawFlyCard(c,f,x,y,rot,flipScale){
+  const w=f.big?52:42,h=w*1.42;
+  c.save();c.translate(x,y);c.rotate(rot);c.scale(Math.max(.08,Math.abs(flipScale)),1);
+  c.beginPath();c.ellipse(3,h/2+5,w*.55,6,0,0,7);c.fillStyle='rgba(0,0,0,.35)';c.fill();
+  rr(c,-w/2,-h/2,w,h,6);
+  if(f.back||flipScale<0){
+    c.fillStyle='#7b1e2b';c.fill();c.save();rr(c,-w/2,-h/2,w,h,6);c.clip();
+    c.strokeStyle='rgba(255,220,170,.5)';c.lineWidth=3;
+    for(let i=-5;i<6;i++){c.beginPath();c.moveTo(i*9-h/2,-h/2);c.lineTo(i*9+h/2,h/2);c.stroke();}
+    c.restore();c.lineWidth=2;c.strokeStyle='#e8c96a';rr(c,-w/2,-h/2,w,h,6);c.stroke();
+  }else{
+    const g=c.createLinearGradient(0,-h/2,0,h/2);g.addColorStop(0,'#fff');g.addColorStop(1,'#e8dfca');
+    c.fillStyle=g;c.fill();c.strokeStyle='rgba(120,90,20,.5)';c.lineWidth=1;c.stroke();
+    const suits={S:'♠',H:'♥',D:'♦',C:'♣'};
+    const rank=f.card.r===1?'A':f.card.r===11?'J':f.card.r===12?'Q':f.card.r===13?'K':f.card.r;
+    c.fillStyle=(f.card.s==='H'||f.card.s==='D')?'#c0392b':'#161616';
+    c.textAlign='center';c.font='800 '+(w*.42)+'px Georgia,serif';
+    c.fillText(rank,0,-2);c.font=(w*.36)+'px serif';c.fillText(suits[f.card.s],0,h*.3);
+  }
+  c.restore();
+}
+function drawFlyChip(c,f,x,y,t){
+  c.save();c.translate(x,y);
+  c.beginPath();c.ellipse(2,12,15,5,0,0,7);c.fillStyle='rgba(0,0,0,.35)';c.fill();
+  c.rotate(t*5);
+  c.beginPath();c.arc(0,0,14,0,7);c.fillStyle=f.color||'#c9a227';c.fill();
+  c.lineWidth=3.4;c.setLineDash([6,5]);c.strokeStyle='#fff';c.stroke();c.setLineDash([]);
+  c.beginPath();c.arc(0,0,8,0,7);c.fillStyle='rgba(255,255,255,.22)';c.fill();
+  c.restore();
+  if(f.label){c.save();c.font='900 17px sans-serif';c.textAlign='center';
+    c.fillStyle=f.labelColor||'#ffe27a';c.shadowColor='#000';c.shadowBlur=6;
+    c.fillText(f.label,x,y-24);c.restore();}
+}
+function addFlyer(f){
+  if(animMode==='off')return;
+  f.t0=performance.now()+(f.delay||0);
+  f.dur=animMode==='simple'?Math.min(f.dur||520,340):(f.dur||560);
+  flyers.push(f);
+}
+function flyCardTo(card,back,targetEl,delay,big,key){
+  const to=localCenter(targetEl), from=shoePos();
+  const dur=animMode==='simple'?340:600;
+  if(key)pendingCards.set(key,performance.now()+(delay||0)+dur);
+  addFlyer({type:'card',card,back,from,to,delay,dur,big,arc:70});
+  handMode='deal';handModeUntil=performance.now()+(delay||0)+dur+160;
+}
+function flyChips(from,to,n,label,labelColor,delay){
+  const cols=['#c9a227','#c0392b','#2471a3','#111'];
+  for(let i=0;i<n;i++)addFlyer({type:'chip',from,to,delay:(delay||0)+i*110,dur:720,
+    color:cols[i%4],arc:56,label:i===0?label:null,labelColor});
+}
+// 音效：塑膠籌碼聲 vs 結算金幣聲
+function noiseBurst(dur,freq,gain,type){
+  if(!soundOn)return;try{
+    const ctx=beep.ctx||(beep.ctx=new (window.AudioContext||window.webkitAudioContext)());
+    if(ctx.state==='suspended')ctx.resume();
+    const len=ctx.sampleRate*dur,buf=ctx.createBuffer(1,len,ctx.sampleRate),d=buf.getChannelData(0);
+    for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);
+    const src=ctx.createBufferSource();src.buffer=buf;
+    const f=ctx.createBiquadFilter();f.type=type||'bandpass';f.frequency.value=freq;f.Q.value=1.1;
+    const g=ctx.createGain();g.gain.setValueAtTime(gain,ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+dur);
+    src.connect(f).connect(g).connect(ctx.destination);src.start();
+  }catch(e){}
+}
+function chipSound(){noiseBurst(.07,2600,.20);setTimeout(()=>noiseBurst(.05,3400,.13),45);}
+function coinSound(){[0,70,150,240].forEach((d,i)=>setTimeout(()=>{
+  noiseBurst(.16,5200+i*700,.14,'highpass');beep(3400+i*520,.18);},d));}
+function cardSound(){noiseBurst(.09,1400,.10,'lowpass');}
+// 狀態差異 -> 動畫事件
+function snapOf(st){
+  if(!st)return null;
+  return{phase:st.phase,round:st.round,
+    dealer:st.dealer.map(c=>c?c.r+c.s:null),
+    players:Object.fromEntries(st.players.map(p=>[p.id,{
+      hands:p.hands.map(h=>({cards:h.cards.map(c=>c.r+c.s),total:h.total,bj:h.bj,bust:!!h.bust})),
+      main:p.bets.main,balance:p.balance,lastNet:p.lastNet}]))};
+}
+function handEl(pid,hi){
+  if(S&&pid===S.meId){const hs=$('myHands').children;return hs[Math.min(hi,hs.length-1)]||$('myZone');}
+  const seat=document.querySelector('[data-seat="'+pid+'"]');
+  if(!seat)return null;const hs=seat.querySelectorAll('.handbox');
+  return hs[Math.min(hi,hs.length-1)]||seat;
+}
+function detectFx(old,st){
+  const events=[];
+  if(!old||animMode==='off')return events;
+  const dealing=old.phase==='betting'&&st.phase!=='betting'&&st.phase!=='settled';
+  if(dealing){
+    let delay=0;const order=st.players.filter(p=>p.hands.length);
+    for(let ci=0;ci<2;ci++){
+      for(const p of order){const card=p.hands[0].cards[ci];if(!card)continue;
+        events.push({kind:'card',card,back:false,pid:p.id,hi:0,ci,delay,big:p.id===st.meId});delay+=animMode==='simple'?70:150;}
+      const dc=st.dealer[ci];
+      if(dc!==undefined)events.push({kind:'card',card:dc,back:!dc,pid:'dealer',hi:0,ci,delay,big:false});
+      delay+=animMode==='simple'?70:150;
+    }
+    return events;
+  }
+  // 要牌/加倍/分牌新牌
+  for(const p of st.players){
+    const op=old.players[p.id];if(!op)continue;
+    p.hands.forEach((h,hi)=>{
+      const oh=op.hands[hi];
+      const start=oh?oh.cards.length:(hi>0?1:0);
+      for(let ci=start;ci<h.cards.length;ci++)
+        events.push({kind:'card',card:h.cards[ci],back:false,pid:p.id,hi,ci,delay:events.length*140,big:p.id===st.meId});
+      if(h.bj&&!(oh&&oh.bj))recentFx.set('badge'+p.id+hi,performance.now());
+      if(h.bust&&!(oh&&oh.bust))recentFx.set('badge'+p.id+hi,performance.now());
+    });
+    if(st.phase==='betting'&&p.bets.main>op.main&&p.id!==st.meId)
+      events.push({kind:'betChip',pid:p.id});
+  }
+  for(let ci=old.dealer.length;ci<st.dealer.length;ci++)
+    events.push({kind:'card',card:st.dealer[ci],back:!st.dealer[ci],pid:'dealer',hi:0,ci,delay:events.length*160,big:false});
+  if(old.dealer[1]==null&&st.dealer[1])recentFx.set('flipd1',performance.now());
+  if(old.phase!=='settled'&&st.phase==='settled')events.push({kind:'settled'});
+  return events;
+}
+function launchFx(events){
+  for(const ev of events){
+    if(ev.kind==='card'){
+      const key=ev.pid==='dealer'?('d'+ev.ci):(ev.pid+'-'+ev.hi+'-'+ev.ci);
+      const el=ev.pid==='dealer'?$('dealerCards').children[ev.ci]:handEl(ev.pid,ev.hi);
+      flyCardTo(ev.card,ev.back,el,ev.delay,ev.big,key);
+      setTimeout(cardSound,ev.delay||0);
+    }else if(ev.kind==='betChip'){
+      flyChips(seatCenter(ev.pid),{x:sceneW/2,y:sceneH*.72},1,null,null,0);chipSound();
+    }else if(ev.kind==='settled'){
+      settleSequence();
+    }
+  }
+}
+function settleSequence(){
+  const m=me();if(!m)return;
+  const r=S.review;
+  const title=r?(r.dealerBj?'莊家 Blackjack':r.dealerTotal>21?'莊家爆牌！':'莊家 '+r.dealerTotal+' 點'):'本局結算';
+  const sub='全隊 '+(r?fmtS(r.teamNet):'')+' · 你 '+fmtS(m.lastNet);
+  if(animMode!=='off'){
+    const b=$('banner');b.querySelector('.bt').textContent=title;
+    b.querySelector('.bs').textContent=sub;b.classList.add('show');
+    setTimeout(()=>b.classList.remove('show'),animMode==='simple'?1100:1750);
+  }
+  const delay=animMode==='full'?900:animMode==='simple'?350:0;
+  settleHoldUntil=performance.now()+delay;
+  setTimeout(()=>{
+    if(animMode!=='off'){
+      let any=false;
+      for(const p of S.players){if(!p.lastNet)continue;any=true;
+        const c=seatCenter(p.id);
+        if(p.lastNet>0)flyChips(trayPos(),c,3,fmtS(p.lastNet),'#7dff9a',0);
+        else flyChips(c,trayPos(),2,fmtS(p.lastNet),'#ff8f8f',0);}
+      if(any)coinSound();
+      handMode='push';handModeUntil=performance.now()+1100;
+    }
+    if(displayBal!=null&&m.balance!==displayBal)
+      balAnim={from:displayBal,to:m.balance,t0:performance.now(),dur:900};
+  },delay);
+}
+function updateCamera(){
+  if(animMode==='off'||!S){cam.ts=1;cam.tx=0;cam.ty=0;return;}
+  const full=animMode==='full';
+  if(S.phase==='betting'){cam.ts=full?1.035:1.015;cam.tx=0;cam.ty=full?-7:-3;}
+  else if(S.phase==='insurance'){cam.ts=full?1.02:1.01;cam.tx=0;cam.ty=4;}
+  else if(S.phase==='playing'){
+    const cur=S.players[S.turnSeat];
+    cam.ts=full?1.05:1.02;
+    if(cur){const c=seatCenter(cur.id);
+      cam.tx=Math.max(-22,Math.min(22,(sceneW/2-c.x)*.07));
+      cam.ty=Math.max(-12,Math.min(12,(sceneH*.55-c.y)*.06));}
+  }
+  else if(S.phase==='settled'){cam.ts=full?.99:1;cam.tx=0;cam.ty=0;}
+  else{cam.ts=1;cam.tx=0;cam.ty=0;}
+}
+let lastFrame=0;
+function sceneLoop(now){
+  requestAnimationFrame(sceneLoop);
+  if(document.hidden)return;
+  if(animMode==='off'&&now-lastFrame<240)return;
+  lastFrame=now;
+  fpsCount++;if(now-fpsT>=1000){window.__bjFps=fpsCount;fpsCount=0;fpsT=now;}
+  const {w,h}=stageSize();
+  if(Math.abs(w-sceneW)>2||Math.abs(h-sceneH)>2)buildScene();
+  if(!prerender)return;
+  const c=sctx;c.setTransform(sceneDpr,0,0,sceneDpr,0,0);
+  c.clearRect(0,0,w,h);c.drawImage(prerender,0,0,w,h);
+  // 行動光池
+  if(S&&$('game').style.display!=='none'&&animMode!=='off'){
+    let focus=null;
+    if(S.phase==='playing'&&S.players[S.turnSeat])focus=seatCenter(S.players[S.turnSeat].id);
+    else if(S.phase==='betting')focus={x:w/2,y:h*.78};
+    if(focus){const pulse=.16+.05*Math.sin(now/420);
+      const g=c.createRadialGradient(focus.x,focus.y,8,focus.x,focus.y,150);
+      g.addColorStop(0,'rgba(255,226,150,'+pulse+')');g.addColorStop(1,'rgba(255,226,150,0)');
+      c.fillStyle=g;c.beginPath();c.ellipse(focus.x,focus.y,160,105,0,0,7);c.fill();}
+  }
+  // 荷官手
+  if(animMode!=='off'&&$('game').style.display!=='none'){
+    const t=now/1000, sway=animMode==='full'?Math.sin(t*1.4)*3:0;
+    let lx=w/2-128,ly=6,rx=w/2+128,ry=6,lpose='idle',rpose='idle';
+    const activeFly=flyers.find(f=>f.type==='card'&&now>=f.t0);
+    if(handMode==='deal'&&activeFly){
+      const p=flyerPos(activeFly,now);rx=p.x+16;ry=p.y-58;rpose='pinch';
+      lx=w/2-128;ly=8+sway;
+    }else if(handMode==='push'&&now<handModeUntil){
+      lx=w/2-70;ly=44;rpose='push';rx=w/2+70;ry=44;lpose='push';
+    }else if(S&&S.phase==='playing'&&S.players[S.turnSeat]&&animMode==='full'){
+      const cur=seatCenter(S.players[S.turnSeat].id);
+      lx=Math.max(60,Math.min(w-60,cur.x-30));ly=Math.max(2,cur.y-118);lpose='point';
+      rx=w/2+128;ry=6+sway;
+    }else{ly=6+sway;ry=6-sway;}
+    if(handL.x===0){handL.x=lx;handL.y=ly;handR.x=rx;handR.y=ry;}
+    const k=animMode==='simple'?.16:.085;
+    handL.x+=(lx-handL.x)*k;handL.y+=(ly-handL.y)*k;
+    handR.x+=(rx-handR.x)*k;handR.y+=(ry-handR.y)*k;
+    const hs=Math.max(.72,Math.min(1.05,w/900));
+    drawHand(c,handL.x,handL.y,1,lpose,.97,hs);
+    drawHand(c,handR.x,handR.y,-1,rpose,.97,hs);
+  }
+  // 飛行動畫
+  for(let i=flyers.length-1;i>=0;i--){
+    const f=flyers[i];if(now<f.t0)continue;
+    const t=(now-f.t0)/f.dur;
+    if(t>=1){flyers.splice(i,1);continue;}
+    const p=flyerPos(f,now), e=easeIO(t);
+    if(f.type==='card')drawFlyCard(c,f,p.x,p.y,(1-e)*.5*(f.to.x>f.from.x?1:-1),f.back?-1:Math.cos(Math.min(1,t*1.15)*Math.PI));
+    else drawFlyChip(c,f,p.x,p.y,t);
+  }
+  // 鏡頭緩動（場景與牌桌層同步，操作列不動）
+  cam.s+=(cam.ts-cam.s)*.045;cam.x+=(cam.tx-cam.x)*.045;cam.y+=(cam.ty-cam.y)*.045;
+  const tf='translate('+cam.x.toFixed(1)+'px,'+cam.y.toFixed(1)+'px) scale('+cam.s.toFixed(4)+')';
+  const layer=$('tableLayer');if(layer)layer.style.transform=tf;
+  scene.style.transform=tf;
+  // 餘額滾動
+  if(balAnim){
+    const t=Math.min(1,(now-balAnim.t0)/balAnim.dur);
+    displayBal=balAnim.from+(balAnim.to-balAnim.from)*easeOut(t);
+    const bb=$('balanceBtn');if(bb)bb.textContent='餘額 '+fmt(displayBal);
+    if(t>=1){displayBal=balAnim.to;balAnim=null;}
+  }
+}
+function flyerPos(f,now){
+  const t=Math.max(0,Math.min(1,(now-f.t0)/f.dur)),e=easeIO(t);
+  const mx=(f.from.x+f.to.x)/2,my=Math.min(f.from.y,f.to.y)-(f.arc||60);
+  const x=(1-e)*(1-e)*f.from.x+2*(1-e)*e*mx+e*e*f.to.x;
+  const y=(1-e)*(1-e)*f.from.y+2*(1-e)*e*my+e*e*f.to.y;
+  return{x,y};
+}
+function resizeScene(){buildScene();}
+setAnimMode(animMode);
+buildScene();
+requestAnimationFrame(sceneLoop);
+
 </script></body></html>
