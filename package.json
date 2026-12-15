@@ -1,0 +1,1 @@
+{"description":"21 點連線同桌版（Render 免費版獨立部署，零外部依賴）","engines":{"node":">=18"},"main":"server.js","name":"blackjack-online","scripts":{"start":"node server.js","test":"node test.mjs"},"version":"1.0.0"}
