@@ -1,0 +1,158 @@
+// 多玩家模擬驗證：3 真人模擬 + 電腦補位，完整打 2 局
+// 用法：PORT=3211 node server.js & BASE=http://localhost:3211 node test.mjs
+const BASE = process.env.BASE || 'http://localhost:3211';
+let pass = 0, fail = 0;
+const ok = (cond, name) => { if (cond) { pass++; console.log('✓', name); } else { fail++; console.log('✗ FAIL', name); } };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function api(path, body) {
+  const r = await fetch(BASE + path, { method: body ? 'POST' : 'GET',
+    headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json(); if (!r.ok) throw new Error(j.error || r.status); return j;
+}
+class Player {
+  constructor(name) { this.name = name; }
+  async create() { const j = await api('/api/create', { name: this.name });
+    this.code = j.code; this.token = j.token; this.state = j.state; return j; }
+  async join(code) { const j = await api('/api/join', { code, name: this.name });
+    this.code = j.code; this.token = j.token; this.state = j.state; return j; }
+  async rejoin() { const j = await api('/api/join', { code: this.code, token: this.token, name: this.name });
+    this.state = j.state; return j; }
+  async act(type, extra = {}) { const j = await api('/api/action',
+    { code: this.code, token: this.token, type, ...extra }); this.state = j.state; return j.state; }
+  async poll() { const j = await api(`/api/state?code=${this.code}&token=${this.token}`);
+    this.state = j.state; return j.state; }
+  me() { return this.state.players.find(p => p.id === this.state.meId); }
+}
+async function waitPhase(p, phases, timeout = 30000) {
+  const t0 = Date.now();
+  while (Date.now() - t0 < timeout) {
+    const s = await p.poll();
+    if (phases.includes(s.phase)) return s;
+    await sleep(300);
+  }
+  throw new Error('waitPhase timeout ' + phases + ' now ' + p.state.phase);
+}
+// 依基本策略粗略行動（測試用）
+function decide(s, me) {
+  const h = me.hands[s.turnHand]; if (!h) return 'stand';
+  const up = s.dealer[0].r === 1 ? 11 : Math.min(s.dealer[0].r, 10);
+  if (h.cards.length === 2 && h.cards[0].r === h.cards[1].r && (h.cards[0].r === 1 || h.cards[0].r === 8))
+    return 'split';
+  if (h.cards.length === 2 && h.total === 11) return 'double';
+  if (h.total < 12) return 'hit';
+  if (h.total <= 16 && up >= 7 && !h.soft) return h.cards.length === 2 && h.total === 16 && up >= 9 ? 'surrender' : 'hit';
+  return 'stand';
+}
+async function playHand(players, opts = {}) {
+  const host = players[0];
+  // 下注
+  for (const [i, p] of players.entries()) {
+    await p.poll();
+    await p.act('bet', { zone: 'main', amount: 100 });
+    if (i === 0) { await p.act('bet', { zone: 'pair', amount: 50 });
+      await p.act('bet', { zone: 'plus13', amount: 50 }); }
+    if (i === 1) { await p.act('bet', { zone: 'minus13', amount: 50 });
+      await p.act('bet', { zone: 'p213', amount: 50 });
+      const target = p.state.players.find(x => x.id !== p.state.meId && !x.isAI);
+      await p.act('bet', { zone: 'follow', targetId: target.id, amount: 50 }); }
+  }
+  let s = await host.poll();
+  ok(s.players.filter(p => !p.isAI).every(p => p.bets.main === 100), '下注互見（主注同步）');
+  ok(s.players.some(p => p.isAI && p.bets.main > 0), '電腦補位已下注');
+  for (const p of players) await p.act('ready');
+  s = await waitPhase(host, ['insurance', 'playing', 'settled']);
+  if (s.phase === 'insurance') {
+    ok(s.dealer[1] === null, '保險階段暗牌遮罩');
+    for (const p of players) { await p.poll();
+      if (p.me().hands.length) await p.act('insurance', { take: p === players[2] }); }
+    s = await waitPhase(host, ['playing', 'settled']);
+  }
+  if (s.phase === 'playing') {
+    ok(s.dealer[1] === null, '行動階段暗牌遮罩（client 收不到暗牌值）');
+    // 斷線重連測試：玩家2 停止輪詢 1 秒後以 token 重連
+    if (opts.reconnect) {
+      const before = players[2].me().id;
+      await players[2].rejoin();
+      ok(players[2].me().id === before, '斷線重連回原座位');
+    }
+    const t0 = Date.now();
+    while (Date.now() - t0 < 90000) {
+      s = await host.poll();
+      if (s.phase === 'settled') break;
+      if (s.phase !== 'playing') { await sleep(300); continue; }
+      const cur = s.players[s.turnSeat];
+      const actor = players.find(p => p.state.meId === cur.id);
+      if (actor) {
+        await actor.poll();
+        if (opts.timeoutOnce && actor === players[1] && !opts._timedOut) {
+          opts._timedOut = true;
+          console.log('…等待行動逾時自動停牌（actionSec 已設 10 秒）');
+          await sleep(11500);
+          const s2 = await host.poll();
+          ok(s2.phase === 'settled' || !s2.players[s2.turnSeat] || s2.players[s2.turnSeat].id !== cur.id
+            || s2.turnHand !== s.turnHand, '行動逾時自動停牌');
+          continue;
+        }
+        const action = decide(actor.state, actor.me());
+        try { await actor.act('play', { action }); }
+        catch (e) { await actor.act('play', { action: 'stand' }); }
+      } else await sleep(400);
+    }
+  }
+  s = await waitPhase(host, ['settled'], 30000);
+  ok(!!s.review, '結算完成且有覆盤資料');
+  ok(s.dealer.every(c => c !== null), '結算後暗牌揭露');
+  const sumNet = s.review.players.reduce((a, p) => a + p.net, 0);
+  ok(Math.abs(sumNet - s.review.teamNet) < 0.01, '全隊損益 = 逐人損益總和');
+  for (const rp of s.review.players) {
+    const pl = s.players.find(p => p.id === rp.id);
+    if (Math.abs(pl.balance - rp.balance) > 0.01) ok(false, '餘額一致 ' + rp.name);
+  }
+  ok(true, '結算餘額一致');
+  return s;
+}
+async function main() {
+  const host = new Player('Wu'), p2 = new Player('朋友A'), p3 = new Player('朋友B');
+  await host.create();
+  ok(/^\d{6}$/.test(host.code), '開房產生 6 位邀請碼 ' + host.code);
+  await p2.join(host.code); await p3.join(host.code);
+  let s = await host.poll();
+  ok(s.players.filter(p => !p.isAI).length === 3, '3 位真人入座');
+  ok(s.players.filter(p => p.isAI).length === 2, '電腦補位 2 位（共 5 席）');
+  ok(s.players.filter(p => p.isAI).every(p => p.tag && p.moodLabel), '電腦有人格與情緒標籤');
+  // 隊友自行加碼
+  const balBefore = p2.me().balance;
+  await p2.act('topup', { mode: 'add', amount: 5000 });
+  ok(p2.me().balance === balBefore + 5000, '隊友自行加碼');
+  // 聊天
+  await p3.act('chat', { text: '一起打莊家！' });
+  s = await host.poll();
+  ok(s.chat.some(c => c.text.includes('一起打莊家')), '同桌聊天同步');
+  // 房主設定：行動時限 10 秒（測逾時）、目標、配合度
+  await host.act('settings', { actionSec: 10, goal: 'team', coop: 'majority' });
+  ok(host.state.settings.actionSec === 10, '房主設定行動時限');
+  // 連打多局，直到逾時與重連都被實際觸發（莊家 BJ 會跳過行動階段）
+  const opts = { reconnect: true, timeoutOnce: true };
+  let hands = 0;
+  while (hands < 8 && !(opts._timedOut && hands >= 2)) {
+    if (hands > 0) { await host.act('next').catch(() => {});
+      s = await waitPhase(host, ['betting']);
+      if (hands === 1) ok(s.phase === 'betting', '房主開下一局'); }
+    await playHand([host, p2, p3], opts);
+    hands++;
+  }
+  ok(!!opts._timedOut, '行動逾時情境已實際觸發');
+  ok(host.state.round >= 2, '完整打完 ' + hands + ' 局，局數=' + host.state.round);
+  // 轉房主 + 踢人
+  await host.act('next').catch(() => {});
+  await host.poll();
+  const p3id = host.state.players.find(p => p.name === '朋友B').id;
+  await host.act('transfer', { targetId: p2.me().id });
+  s = await p2.poll(); ok(s.hostId === p2.me().id, '轉房主');
+  await p2.act('kick', { targetId: p3id });
+  s = await p2.poll();
+  ok(!s.players.some(p => p.id === p3id), '房主踢人');
+  console.log(`\n結果：${pass} 通過 / ${fail} 失敗`);
+  process.exit(fail ? 1 : 0);
+}
+main().catch(e => { console.error('測試錯誤', e); process.exit(1); });
