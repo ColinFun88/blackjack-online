@@ -81,9 +81,11 @@ function makeAI(i){
   const p = PERSONAS[i % 4];
   return {id:uid(), token:null, name:p.name, persona:p.key, tag:p.tag, balance:10000,
     bets:emptyBets(), ready:true, isAI:true, lastSeen:now(), hands:[], insurance:0, evenMoney:false,
-    mood:0, moodLevel:0, streak:0, lastNet:0, decisions:[], resting:false, lockProfit:0};
+    mood:0, moodLevel:0, streak:0, lastNet:0, decisions:[], resting:false, lockProfit:0, lastBets:null, aiBetAt:0};
 }
 function emptyBets(){ return {main:0, pair:0, plus13:0, minus13:0, p213:0, follow:{}}; }
+function cloneBets(b){ return {main:b.main||0,pair:b.pair||0,plus13:b.plus13||0,minus13:b.minus13||0,
+  p213:b.p213||0,follow:{...(b.follow||{})}}; }
 const betTotal = p => p.bets.main+p.bets.pair+p.bets.plus13+p.bets.minus13+p.bets.p213
   + Object.values(p.bets.follow||{}).reduce((a,b)=>a+b,0);
 const moodLabel = m => m>=1?'上頭':m<=-2?'低潮':m===-1?'懊惱':'冷靜';
@@ -162,7 +164,7 @@ const committed = p => p.hands.reduce((a,h)=>a+h.bet,0) + p.insurance;
 // ---------- 房間 ----------
 function createRoom(hostName){
   const host={id:uid(), token:uid(), name:hostName||'房主', balance:10000, bets:emptyBets(),
-    ready:false, isAI:false, lastSeen:now(), hands:[], insurance:0, evenMoney:false, mood:0, moodLevel:0, streak:0, lastNet:0, decisions:[], resting:false};
+    ready:false, isAI:false, lastSeen:now(), hands:[], insurance:0, evenMoney:false, mood:0, moodLevel:0, streak:0, lastNet:0, decisions:[], resting:false, lastBets:null};
   const room={code:roomCode(), hostId:host.id, players:[host], phase:'betting', shoe:newShoe(),
     discard:[], buffer:[], burn:null, cutAnnounced:false, lastHand:false, pendingEvent:null,
     eventSeq:0, event:null, runningCount:0, seen:0, peeked:false,
@@ -222,14 +224,17 @@ function doFeed(room){
 }
 function newHand(room){
   room.phase='betting'; room.dealer=[]; room.deadline=null; room.turnSeat=-1; room.review=null; room.goalLocked=null; room.peeked=false;
+  // 結算收籌碼後注區清空；電腦依序重新下注（有節奏，不瞬間全出現），真人不自動沿用
+  let aiIdx=0;
   for(const p of room.players){
     p.hands=[]; p.insurance=0; p.evenMoney=false; p.decisions=[];
-    p.bets=emptyBets(); p.ready=p.isAI;
-    if(p.isAI) aiPlaceBets(room,p);
+    p.bets=emptyBets(); p.ready=false;
+    if(p.isAI){ p.aiBetAt=now()+350+aiIdx*450+Math.random()*250; aiIdx++; }
   }
 }
 function startDeal(room){
   if(room.phase!=='betting') return;
+  for(const p of room.players) if(p.isAI&&p.aiBetAt){ p.aiBetAt=0; aiPlaceBets(room,p); }
   room.goalLocked=room.settings.goal;
   room.deadline=null;
   const active=room.players.filter(p=>p.bets.main>0);
@@ -491,12 +496,15 @@ function settle(room){
   }
   room.history.push({round:room.round, teamNet:review.teamNet, dealerTotal:dv.total});
   if(room.history.length>100) room.history.shift();
+  for(const p of room.players) if(betTotal(p)>0) p.lastBets=cloneBets(p.bets);
   room.phase='settled'; room.nextAt=now()+SETTLE_MS; room.deadline=null;
 }
 function tick(room){
   if(room.paused) return;
   const t=now();
   if(room.phase==='betting'){
+    for(const p of room.players)
+      if(p.isAI&&p.aiBetAt&&t>=p.aiBetAt){ p.aiBetAt=0; aiPlaceBets(room,p); }
     const humans=room.players.filter(p=>!p.isAI);
     if(humans.length && humans.every(p=>p.ready)) startDeal(room);
     else if(room.deadline && t>=room.deadline) startDeal(room);
@@ -539,7 +547,7 @@ setInterval(()=>{ for(const room of rooms.values()){ try{tick(room);}catch(e){} 
   // 清理 6 小時無活動房間
   const t=now(); for(const [code,room] of rooms) if(t-room.created>6*3600*1000 &&
     room.players.every(p=>p.isAI||t-p.lastSeen>3600*1000)) rooms.delete(code);
-},500);
+},200);
 
 // 未知池組成（剩餘牌靴＋暗牌，不洩漏暗牌值）：以點數計 A,2..9,10
 function unknownCounts(room){
@@ -568,7 +576,7 @@ function publicState(room, me){
     runningCount:room.runningCount, seen:room.seen, peeked:room.peeked,
     pendingEvent:room.pendingEvent, event:room.event, nextAt:room.nextAt,
     players:room.players.map(p=>({id:p.id,name:p.name,isAI:p.isAI,persona:p.persona||null,tag:p.tag||null,
-      balance:p.balance,bets:p.bets,ready:p.ready,insurance:p.insurance,evenMoney:p.evenMoney,
+      balance:p.balance,bets:p.bets,lastBets:p.lastBets||null,ready:p.ready,insurance:p.insurance,evenMoney:p.evenMoney,
       mood:p.mood,moodLevel:p.moodLevel||0,streak:p.streak,moodLabel:moodLabel(p.mood),lastNet:p.lastNet,resting:!!p.resting,
       online:p.isAI||(t-p.lastSeen<6000),isHost:p.id===room.hostId,
       hands:p.hands.map(h=>({cards:h.cards,total:handVal(h.cards).total,soft:handVal(h.cards).soft,
@@ -642,6 +650,25 @@ const server=http.createServer(async (req,res)=>{
           }
           me.ready=false;
           if(!room.deadline) room.deadline=now()+BET_MS; // 放第一注才倒數
+          break; }
+        case 'repeat': {
+          if(room.phase!=='betting') return err('已封盤');
+          const lb=me.lastBets;
+          if(!lb||!(lb.main>0)) return err('上一局沒有下注可重複');
+          // 複製上一局全部注額；餘額不足時等比縮減（向下取整到 10），押隊友對象不存在則略過該部分
+          const follow={}; let followTotal=0;
+          for(const [tid,amt] of Object.entries(lb.follow||{})){
+            if(room.players.some(x=>x.id===tid&&x!==me)){ follow[tid]=amt; followTotal+=amt; } }
+          const want=lb.main+lb.pair+lb.plus13+lb.minus13+lb.p213+followTotal;
+          if(me.balance<S.minBet) return err('餘額不足，請先加籌碼');
+          const scale=Math.min(1,me.balance/want);
+          const sc=v=>Math.floor(v*scale/10)*10;
+          me.bets={main:Math.max(S.minBet,Math.min(S.maxBet,sc(lb.main))),
+            pair:sc(lb.pair),plus13:sc(lb.plus13),minus13:sc(lb.minus13),p213:sc(lb.p213),follow:{}};
+          for(const [tid,amt] of Object.entries(follow)) if(sc(amt)>0) me.bets.follow[tid]=sc(amt);
+          while(betTotal(me)>me.balance&&me.bets.main>S.minBet) me.bets.main-=10;
+          me.ready=false;
+          if(!room.deadline) room.deadline=now()+BET_MS;
           break; }
         case 'clear': if(room.phase!=='betting') return err('已封盤'); me.bets=emptyBets(); break;
         case 'clearZone': {
