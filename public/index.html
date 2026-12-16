@@ -217,6 +217,119 @@ body{color:#f7efdb}
 #stage.compact .zone.main{min-width:112px;padding:12px 8px}
 #stage.compact #shoeBar{width:104px;top:46px}
 #stage.compact #eventOverlay .evt{font-size:26px}
+
+/* ===== 視覺重做：對齊空間版構圖（藍絨D桌/弧座位/左右窄列） ===== */
+html,body{background:#04070f}
+#stage{background:radial-gradient(ellipse 120% 100% at 50% 0%,#12233f,#050b18 70%)}
+.glass{background:linear-gradient(160deg,rgba(10,22,40,.86),rgba(5,12,24,.92));
+ border:1px solid rgba(232,201,106,.5)}
+#lobby input,.panel input,.panel select,.animrow select{background:#0a1a30}
+.panel .box{background:rgba(6,14,28,.985)}
+.menuitem{background:#0d2140}
+/* 右窄列：資訊pill+按鈕 */
+#topbar{left:auto;right:0;top:0;bottom:0;width:88px;height:auto;flex-direction:column;
+ align-items:stretch;gap:5px;padding:6px 6px;background:linear-gradient(180deg,rgba(4,8,16,.92),rgba(4,8,16,.78));
+ border-left:1px solid rgba(232,201,106,.35);z-index:14;overflow:hidden}
+#plaque{font-size:10.5px;padding:6px 7px;text-align:center;line-height:1.45;border-radius:999px}
+#status{flex:none;font-size:11px;line-height:1.35;padding:5px 7px;border-radius:12px;text-align:center;
+ background:rgba(5,12,24,.78);border:1px solid rgba(232,201,106,.45);white-space:normal}
+#balanceBtn{order:-2}#plaque{order:-1}
+.tbtn{padding:5.5px 4px;font-size:12px;border-radius:999px;text-align:center}
+#balanceBtn{font-size:13px;color:#ffe27a;padding:8px 4px}
+#timerBar{top:0;z-index:16}
+/* 左窄列：籌碼+行動 */
+#bottom{left:0;right:auto;top:0;bottom:0;width:88px;min-height:0;flex-direction:column;
+ justify-content:flex-end;gap:6px;padding:8px 7px;border-radius:0;z-index:14;
+ background:linear-gradient(180deg,rgba(4,8,16,.78),rgba(4,8,16,.94));
+ border-right:1px solid rgba(232,201,106,.35)}
+#chipRow{flex-direction:column;gap:5px}
+#chipRow .note{display:none}
+.chip{width:42px;height:42px;font-size:11.5px}
+.chip.sel{outline:3px solid #ffe27a;transform:scale(1.12)}
+#actRow{flex-direction:column;align-items:stretch;gap:5px}
+#actRow .act{padding:9px 4px;font-size:13.5px;border-radius:10px;width:100%}
+#actRow .note{font-size:11px;text-align:center;color:#d9c9a3}
+/* 莊家：籌碼盤(canvas)正中偏上，牌在其正前方 */
+#dealerZone{top:52px;z-index:7}
+#dealerCards{min-height:62px;margin-top:0}
+#dealerZone .lbl{position:absolute;left:calc(100% + 8px);top:16px;margin:0;white-space:nowrap;
+ background:rgba(5,12,24,.85);border:1px solid rgba(232,201,106,.5);border-radius:999px;padding:3px 10px}
+#dealerZone .lbl span{background:none;padding:0;margin-left:2px}
+.card{width:44px;height:62px}
+.card.small{width:32px;height:45px;font-size:13.5px}
+.card.big{width:52px;height:73px;font-size:20px}
+/* 座位：沿下弧小名牌，牌直接放桌布（無方框卡） */
+#seats{position:absolute;inset:0;top:0;left:0;right:0;display:block;z-index:6;pointer-events:none}
+.seat{position:absolute;width:150px;max-width:none;padding:0;background:none;border:none;
+ box-shadow:none;backdrop-filter:none;transform:translate(-50%,-50%);pointer-events:auto;text-align:center}
+.seat.pos0{left:19.5%;top:53%;transform:translate(-50%,-50%) rotate(7deg)}
+.seat.pos1{left:34.5%;top:61%;transform:translate(-50%,-50%) rotate(3deg)}
+.seat.pos2{left:65.5%;top:61%;transform:translate(-50%,-50%) rotate(-3deg)}
+.seat.pos3{left:80.5%;top:53%;transform:translate(-50%,-50%) rotate(-7deg)}
+.seat .plate{display:inline-block;max-width:150px;padding:3px 11px;border-radius:999px;
+ background:rgba(5,12,24,.88);border:1px solid rgba(232,201,106,.55);
+ box-shadow:0 4px 12px rgba(0,0,0,.5);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seat .nm{display:inline;font-size:12.5px;font-weight:800;color:#f7efdb}
+.seat .meta{display:inline;font-size:10.5px;color:#bcd2ee;min-height:0}
+.seat .bal{display:inline;font-size:12px;color:#ffe27a;font-weight:800;margin-left:5px}
+.seat.turn .plate{border-color:#ffe27a;box-shadow:0 0 18px rgba(255,226,122,.85)}
+.seat.off{opacity:.55}
+.seat .handrow{min-height:47px;margin-top:3px;flex-wrap:nowrap;align-items:flex-start}
+.seat .handbox{padding:0}
+.seat .card.small{margin-left:-9px}
+.seat .card.small:first-child{margin-left:0}
+.pts{display:inline-block;background:rgba(5,12,24,.88);border:1px solid rgba(255,226,122,.6);
+ border-radius:999px;padding:1px 9px;font-size:11.5px;margin-top:2px}
+.result{display:inline-block;background:rgba(5,12,24,.88);border-radius:999px;padding:1px 9px;
+ font-size:12px;min-height:0;margin-top:2px}
+.betline{display:inline-block;margin-top:3px;padding:2px 10px;border-radius:999px;
+ background:rgba(5,12,24,.82);border:1px solid rgba(159,216,255,.45);
+ font-size:11px;color:#cfeaff;min-height:0;line-height:1.35;max-width:158px}
+.betline:empty{display:none}
+.seat .waiting{display:inline-block;margin-top:8px;padding:2px 10px;border-radius:999px;
+ background:rgba(5,12,24,.7);font-size:11px;color:#d9c9a3}
+/* 本人中央座位 */
+#myZone{bottom:4px;width:min(560px,62%);z-index:8}
+#myHands{gap:12px}
+#myInfo{display:inline-block;margin-top:2px;padding:2px 12px;border-radius:999px;
+ background:rgba(5,12,24,.88);border:1px solid rgba(232,201,106,.55);font-size:12.5px}
+/* 中央邊注區：如空間版 -13圓/21+3菱形/ANY PAIR框/+13圓，主注在下方 */
+#betZones{bottom:2px;gap:7px;align-items:center;justify-content:center;flex-wrap:wrap;width:min(520px,64%);z-index:8}
+.zone.main{flex-basis:170px}
+.zone{background:rgba(8,30,58,.55);border:1.6px solid rgba(232,201,106,.75);
+ box-shadow:inset 0 0 18px rgba(0,0,0,.35);backdrop-filter:none}
+.zone.main{background:rgba(90,16,30,.55)}
+.zone .zn{color:#ffe9a8}
+.zone.round{width:92px;height:92px;border-radius:50%}
+.zone.pair{min-width:138px;padding:14px 10px;border-radius:12px}
+.zone.diamond{width:106px;height:86px}
+.zone.main{min-width:150px;padding:9px 12px;border-radius:999px}
+#followRow{bottom:auto;top:118px;max-width:56%;flex-wrap:wrap;justify-content:center;z-index:8}
+.fbtn{border-radius:999px;padding:5px 11px;background:rgba(5,12,24,.85)}
+/* 牌靴資訊小pill（左上桌內）/切牌/成就toast不擋中央 */
+#shoeBar{left:150px;right:auto;top:8px;width:132px;border-radius:12px;z-index:11}
+#cutPill{top:36px;font-size:13px;padding:5px 14px}
+#toast{top:auto;left:auto;right:96px;bottom:12px;transform:none;max-width:250px;
+ font-size:12.5px;padding:7px 13px;border-radius:999px;text-align:center;z-index:60}
+#banner{top:40%}
+#stage.compact #topbar,#stage.compact #bottom{width:80px}
+#stage.compact .chip{width:37px;height:37px;font-size:10.5px}
+#stage.compact #actRow .act{padding:7px 3px;font-size:12.5px}
+#stage.compact .tbtn{padding:6px 3px;font-size:12px}
+#stage.compact #dealerZone{top:48px}
+#stage.compact #dealerCards{min-height:56px}
+#stage.compact .card{width:40px;height:56px;font-size:16px}
+#stage.compact .card.small{width:29px;height:41px;font-size:12px}
+#stage.compact .card.big{width:47px;height:66px;font-size:18px}
+#stage.compact .seat{width:138px}
+#stage.compact .seat .handrow{min-height:43px}
+#stage.compact .zone.round{width:80px;height:80px}
+#stage.compact .zone.pair{min-width:122px;padding:11px 8px}
+#stage.compact .zone.diamond{width:94px;height:76px}
+#stage.compact .zone.main{min-width:132px}
+#stage.compact #shoeBar{left:142px;width:118px}
+#stage.compact #toast{right:88px}
+#stage.compact #followRow{top:110px}
 </style></head><body>
 <div id="stage">
 <div id="tableArc"></div>
@@ -246,7 +359,8 @@ body{color:#f7efdb}
   <button class="tbtn glass" id="soundBtn" onclick="toggleSound()">音效開</button>
   <button class="tbtn glass" onclick="goFullscreen()">⛶</button>
   <button class="tbtn glass" id="balanceBtn" onclick="openPanel('topupPanel')"></button>
-  <button class="tbtn glass" onclick="openPanel('menuPanel')">選單</button>
+  <button class="tbtn glass" onclick="openPanel('menuPanel')">目標</button>
+  <button class="tbtn glass" onclick="openPanel('menuPanel')">設定</button>
  </div>
  <div id="timerBar"></div>
  <div id="tableLayer">
@@ -259,11 +373,11 @@ body{color:#f7efdb}
  <div id="followRow"></div>
  <div id="betZones"></div>
  <div id="myZone"><div id="myHands"></div><div id="myInfo"></div></div>
- <div id="bottom" class="glass" style="border-radius:14px 14px 0 0">
+ <div id="flyLayer"></div>
+ </div>
+ <div id="bottom">
   <div id="chipRow"></div>
   <div id="actRow"></div>
- </div>
- <div id="flyLayer"></div>
  </div>
  <div id="banner"><div class="bt"></div><div class="bs"></div></div>
  <div id="cutPill">切牌出現・本局為本靴最後一局</div>
@@ -437,9 +551,8 @@ function render(){
     &&!(prevSnap&&prevSnap.phase!=='settled'&&S.phase==='settled'))
     balAnim={from:displayBal,to:m.balance,t0:performance.now(),dur:600};
   const phaseNames={betting:'下注階段',insurance:'保險階段',playing:'行動階段',dealer:'莊家結算',settled:'本局結算',shuffling:'洗牌中',feeding:'棄牌回收中'};
-  $('plaque').innerHTML='房間 <b>'+S.code+'</b> · 第 '+(S.round+(S.phase==='settled'?0:1))+' 局<br>'
-    +(S.settings.tableType==='csm'?'澳門CSM':'學習牌靴')+' · 軟17'+(S.settings.hitSoft17?'要':'停')
-    +' · 目標：'+GOALS[S.goalLocked||S.settings.goal];
+  $('plaque').innerHTML='房間 <b>'+S.code+'</b><br>第 '+(S.round+(S.phase==='settled'?0:1))+' 局 · '
+    +(S.settings.tableType==='csm'?'CSM':'牌靴')+'<br>目標 '+(GOALS[S.goalLocked||S.settings.goal]||'');
   let status=phaseNames[S.phase]||'';
   if(S.paused) status='⏸ 教學暫停中';
   else if(S.phase==='betting') status=S.deadline?'下注倒數中…':'放第一注開始倒數，或全員準備好發牌';
@@ -463,18 +576,21 @@ function render(){
   // 顯示順序：左邊是下家方向…依 off 由大到小放左、由小到大放右，中央留給莊家視覺
   const left=others.filter(x=>x.off>S.players.length/2).sort((a,b)=>b.off-a.off);
   const right=others.filter(x=>x.off<=S.players.length/2).sort((a,b)=>a.off-b.off);
-  const seatHTML=({p})=>{
+  const ordered=[...left,...right];
+  const seatHTML=({p},idx)=>{
     const turn=S.phase==='playing'&&S.players[S.turnSeat]&&S.players[S.turnSeat].id===p.id;
-    return '<div class="seat glass'+(turn?' turn':'')+(p.online?'':' off')+'" data-seat="'+p.id+'">'
-      +'<div class="nm">'+(p.isHost?'👑 ':'')+escapeHtml(p.name)+(p.ready&&S.phase==='betting'?' ✓':'')+'</div>'
-      +'<div class="meta">'+(p.isAI?p.tag+' · '+p.moodLabel+(p.resting?' · 休息一局':p.streak?' · '+(p.streak>0?'連贏':'連輸')+Math.abs(p.streak):'')
-        :(p.online?'真人':'斷線中'))+(p.resting?' · 休息一局':'')+'</div>'
-      +'<div class="bal">'+fmt(p.balance)+'</div>'
+    const pos=ordered.length<=2?(idx===0?1:2):idx;
+    const meta=p.isAI?(p.tag+' · '+p.moodLabel+(p.resting?' · 休息':p.streak?' · '+(p.streak>0?'連贏':'連輸')+Math.abs(p.streak):''))
+      :(p.online?'真人':'斷線中');
+    return '<div class="seat pos'+pos+(turn?' turn':'')+(p.online?'':' off')+'" data-seat="'+p.id+'">'
+      +'<div class="plate"><span class="nm">'+(p.isHost?'👑 ':'')+escapeHtml(p.name.replace('（電腦）',''))
+      +(p.ready&&S.phase==='betting'?' ✓':'')+'</span> <span class="meta">'+escapeHtml(meta)+'</span>'
+      +'<span class="bal">'+fmt(p.balance)+'</span></div>'
       +'<div class="handrow">'+(p.hands.length?p.hands.map((h,hi)=>handHTML(h,'small',turn&&hi===S.turnHand,p.id,hi)).join('')
-        :'<div class="note" style="align-self:center">'+(S.phase==='betting'?(p.bets.main?'已下注':'思考中'):'未下注')+'</div>')+'</div>'
+        :'<span class="waiting">'+(S.phase==='betting'?(p.bets.main?'已下注':'思考中'):'未下注')+'</span>')+'</div>'
       +'<div class="betline">'+betLine(p)+'</div></div>';
   };
-  $('seats').innerHTML=left.map(seatHTML).join('')
+  $('seats').innerHTML=ordered.map(seatHTML).join('');
     +'<div style="flex:1"></div>'+right.map(seatHTML).join('');
   // 我的手牌 / 下注區
   const betting=S.phase==='betting';
@@ -482,8 +598,9 @@ function render(){
   $('followRow').style.display=betting?'flex':'none';
   $('myZone').style.display=betting?'none':'block';
   if(betting){
-    const zones=[['minus13','-13','<13 賠1:1','round'],['pair','ANY PAIR 對子','11 TO 1','pair'],['main','主注','BJ 3:2','main'],
-      ['plus13','+13','>13 賠1:1','round'],['p213','21+3','最高100:1','diamond']];
+    const zones=[['minus13','-13','1:1','round'],['p213','21+3','同花三條 100','diamond'],
+      ['pair','ANY PAIR','11 TO 1 · 任意對子','pair'],['plus13','+13','1:1','round'],
+      ['main','主注','BJ 3:2','main']];
     $('betZones').innerHTML=zones.map(([z,n,o,shape])=>'<button class="zone '+shape
       +'" data-zone="'+z+'" onclick="zoneClick(event,\''+z+'\')"><div class="zn">'+n+'</div><div class="zo">'+o+'</div>'
       +'<div class="za">'+(m.bets[z]?fmt(m.bets[z]):'')+'</div></button>').join('');
@@ -1175,12 +1292,15 @@ const easeOut=t=>1-Math.pow(1-t,3);
 function stageSize(){const st=$('stage');return{w:st.clientWidth||innerWidth,h:st.clientHeight||innerHeight};}
 function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);
   c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();}
+function railW(w){return w<=900?80:88;}
 function tablePath(c,w,h,inset){
-  const x0=w*.045+inset,x1=w*.955-inset,top=30+inset*.6,bot=h*1.02-inset;
-  c.beginPath();c.moveTo(x0,top);c.lineTo(x1,top);
-  c.quadraticCurveTo(w*1.01,h*.52,w*.80,bot-inset*.4);
-  c.quadraticCurveTo(w*.5,bot+h*.10,w*.20,bot-inset*.4);
-  c.quadraticCurveTo(-w*.01,h*.52,x0,top);c.closePath();
+  const rw=railW(w),x0=rw+4+inset,x1=w-rw-4-inset,top=6+inset*.55,bot=h-4-inset*.3;
+  c.beginPath();c.moveTo(x0+26,top);c.lineTo(x1-26,top);
+  c.quadraticCurveTo(x1,top,x1,top+44);
+  c.quadraticCurveTo(x1+2,h*.58,w*.79,bot-26);
+  c.quadraticCurveTo(w*.5,bot+16,w*.21,bot-26);
+  c.quadraticCurveTo(x0-2,h*.58,x0,top+44);
+  c.quadraticCurveTo(x0,top,x0+26,top);c.closePath();
 }
 function arcText(c,text,cx,cy,r,a0,a1,size,color){
   c.save();c.font='700 '+size+'px Georgia,serif';c.fillStyle=color;c.textAlign='center';c.textBaseline='middle';
@@ -1188,6 +1308,15 @@ function arcText(c,text,cx,cy,r,a0,a1,size,color){
   for(let i=0;i<n;i++){const a=a0+(a1-a0)*(n===1?.5:i/(n-1));
     c.save();c.translate(cx+Math.cos(a)*r,cy+Math.sin(a)*r);c.rotate(a-Math.PI/2);
     c.fillText(text[i],0,0);c.restore();}
+  c.restore();
+}
+function arcTextE(c,text,cx,cy,rx,ry,size,color){
+  c.save();c.font='700 '+size+'px Georgia,serif';c.fillStyle=color;c.textAlign='center';c.textBaseline='middle';
+  const n=text.length,a0=Math.PI*1.17,a1=Math.PI*1.83;
+  for(let i=0;i<n;i++){const a=a0+(a1-a0)*(n===1?.5:i/(n-1));
+    const x=cx+Math.cos(a)*rx,y=cy+Math.sin(a)*ry;
+    const tang=Math.atan2(Math.cos(a)*ry,-Math.sin(a)*rx);
+    c.save();c.translate(x,y);c.rotate(tang);c.fillText(text[i],0,0);c.restore();}
   c.restore();
 }
 function chipStack(c,x,y,color,n,r){
@@ -1206,7 +1335,7 @@ function buildScene(){
   const c=prerender.getContext('2d');if(!c)return;c.scale(sceneDpr,sceneDpr);
   // 背景
   let g=c.createRadialGradient(w/2,-h*.2,50,w/2,h*.5,w*.9);
-  g.addColorStop(0,'#0d4a32');g.addColorStop(.55,'#063626');g.addColorStop(1,'#02120c');
+  g.addColorStop(0,'#16294a');g.addColorStop(.55,'#0a1830');g.addColorStop(1,'#03060f');
   c.fillStyle=g;c.fillRect(0,0,w,h);
   // 胡桃木緣
   tablePath(c,w,h,0);
@@ -1226,40 +1355,40 @@ function buildScene(){
   // 絨面
   tablePath(c,w,h,30);
   g=c.createRadialGradient(w/2,h*.34,40,w/2,h*.55,w*.75);
-  g.addColorStop(0,'#147a52');g.addColorStop(.55,'#0a4d34');g.addColorStop(1,'#052e20');
+  g.addColorStop(0,'#24548f');g.addColorStop(.5,'#163d6e');g.addColorStop(1,'#0a2447');
   c.fillStyle=g;c.fill();
   c.save();tablePath(c,w,h,30);c.clip();
   // 絨面細紋噪點（預繪，不逐幀）
   for(let i=0;i<2600;i++){c.fillStyle=Math.random()<.5?'rgba(255,255,255,.028)':'rgba(0,0,0,.05)';
-    c.fillRect(w*.05+Math.random()*w*.9,30+Math.random()*h*.95,1.4,1.4);}
+    c.fillRect(w*.12+Math.random()*w*.76,16+Math.random()*h*.92,1.4,1.4);}
   // 中央暖光池
   g=c.createRadialGradient(w/2,h*.40,10,w/2,h*.40,w*.42);
   g.addColorStop(0,'rgba(255,226,150,.20)');g.addColorStop(1,'rgba(255,226,150,0)');
   c.fillStyle=g;c.fillRect(0,0,w,h);
   // 燙金弧字
-  arcText(c,'BLACKJACK PAYS 3 TO 2',w/2,h*.14,Math.min(w*.315,h*.60),Math.PI*.74,Math.PI*.26,Math.max(11,w*.016),'rgba(232,201,106,.85)');
-  arcText(c,'INSURANCE PAYS 2 TO 1',w/2,h*.14,Math.min(w*.27,h*.51),Math.PI*.72,Math.PI*.28,Math.max(9,w*.013),'rgba(232,201,106,.6)');
+  arcTextE(c,'INSURANCE PAYS 2 TO 1',w/2,h*.90,w*.295,h*.475,Math.max(11,w*.0155),'rgba(232,201,106,.92)');
+  arcTextE(c,'BLACKJACK PAYS 3 TO 2 · DEALER STANDS ON ALL 17S',w/2,h*.90,w*.258,h*.405,Math.max(9.5,w*.0125),'rgba(232,201,106,.68)');
   // 下注圈淡淡金圈（座位弧）
   c.strokeStyle='rgba(232,201,106,.28)';c.lineWidth=1.6;
-  [.14,.31,.5,.69,.86].forEach(fx=>{c.beginPath();
-    c.ellipse(w*fx,h*.755,Math.min(52,w*.062),Math.min(30,h*.075),0,0,7);c.stroke();});
+  [[.195,.53],[.345,.61],[.5,.80],[.655,.61],[.805,.53]].forEach(([fx,fy])=>{c.beginPath();
+    c.ellipse(w*fx,h*fy,Math.min(58,w*.068),Math.min(34,h*.085),0,0,7);c.stroke();});
   c.restore();
   // 籌碼盤（正中間，透視盤 + 圓柱籌碼堆）
-  const tx=w/2,ty=58;
+  const tx=w/2,ty=34;
   c.save();c.translate(tx,ty);
   c.beginPath();c.ellipse(0,10,96,17,0,0,7);c.fillStyle='rgba(0,0,0,.45)';c.fill();
   g=c.createLinearGradient(-96,0,96,0);g.addColorStop(0,'#2b2b2b');g.addColorStop(.5,'#565656');g.addColorStop(1,'#1c1c1c');
-  rr(c,-96,-14,192,28,9);c.fillStyle=g;c.fill();c.lineWidth=2;c.strokeStyle='#c9a227';c.stroke();
-  rr(c,-88,-9,176,18,6);c.fillStyle='rgba(0,0,0,.5)';c.fill();
+  rr(c,-88,-13,176,26,9);c.fillStyle=g;c.fill();c.lineWidth=2;c.strokeStyle='#c9a227';c.stroke();
+  rr(c,-80,-8,160,16,6);c.fillStyle='rgba(0,0,0,.5)';c.fill();
   const cols=['#c0392b','#2471a3','#229954','#111111','#7d3c98','#c9a227'];
-  cols.forEach((col,i)=>chipStack(c,-72+i*29,2,col,3+(i%3),12));
+  cols.forEach((col,i)=>chipStack(c,-66+i*26.5,2,col,3+(i%3),11));
   c.restore();
   // 牌靴（右）與棄牌區（左）對稱
-  drawShoe(c,w*.885,92,-.32); drawDiscard(c,w*.115,92,.32);
+  drawShoe(c,w-railW(w)-54,80,-.24); drawDiscard(c,railW(w)+54,80,.24);
   window.__bjSceneReady=true;
 }
 function drawShoe(c,x,y,rot){
-  c.save();c.translate(x,y);c.rotate(rot);
+  c.save();c.translate(x,y);c.rotate(rot);c.scale(.8,.8);
   c.beginPath();c.ellipse(4,26,44,10,0,0,7);c.fillStyle='rgba(0,0,0,.4)';c.fill();
   let g=c.createLinearGradient(-40,0,40,0);g.addColorStop(0,'#3d3d46');g.addColorStop(.5,'#17171d');g.addColorStop(1,'#2e2e38');
   rr(c,-42,-26,84,52,8);c.fillStyle=g;c.fill();c.lineWidth=1.6;c.strokeStyle='rgba(232,201,106,.65)';c.stroke();
@@ -1271,7 +1400,7 @@ function drawShoe(c,x,y,rot){
   c.restore();
 }
 function drawDiscard(c,x,y,rot){
-  c.save();c.translate(x,y);c.rotate(rot);
+  c.save();c.translate(x,y);c.rotate(rot);c.scale(.8,.8);
   c.beginPath();c.ellipse(0,24,42,9,0,0,7);c.fillStyle='rgba(0,0,0,.4)';c.fill();
   rr(c,-40,-22,80,46,8);c.fillStyle='rgba(10,24,18,.85)';c.fill();
   c.lineWidth=1.6;c.strokeStyle='rgba(232,201,106,.5)';c.stroke();
@@ -1280,8 +1409,8 @@ function drawDiscard(c,x,y,rot){
   c.fillStyle='rgba(232,201,106,.85)';c.font='700 9px Georgia,serif';c.textAlign='center';c.fillText('DISCARD',0,34);
   c.restore();
 }
-function shoePos(){return{x:sceneW*.885,y:92};}
-function trayPos(){return{x:sceneW/2,y:58};}
+function shoePos(){return{x:sceneW-railW(sceneW)-54,y:80};}
+function trayPos(){return{x:sceneW/2,y:34};}
 function localCenter(el){
   if(!el)return{x:sceneW/2,y:sceneH/2};
   let x=0,y=0,n=el;
@@ -1542,23 +1671,23 @@ function sceneLoop(now){
   // 荷官手
   if(animMode!=='off'&&$('game').style.display!=='none'){
     const t=now/1000, sway=animMode==='full'?Math.sin(t*1.4)*3:0;
-    let lx=w/2-128,ly=6,rx=w/2+128,ry=6,lpose='idle',rpose='idle';
+    let lx=w/2-172,ly=30,rx=w/2+172,ry=30,lpose='idle',rpose='idle';
     const activeFly=flyers.find(f=>f.type==='card'&&now>=f.t0);
     if(handMode==='deal'&&activeFly){
       const p=flyerPos(activeFly,now);rx=p.x+16;ry=p.y-58;rpose='pinch';
-      lx=w/2-128;ly=8+sway;
+      lx=w/2-172;ly=32+sway;
     }else if(handMode==='push'&&now<handModeUntil){
       lx=w/2-70;ly=44;rpose='push';rx=w/2+70;ry=44;lpose='push';
     }else if(S&&S.phase==='playing'&&S.players[S.turnSeat]&&animMode==='full'){
       const cur=seatCenter(S.players[S.turnSeat].id);
-      lx=Math.max(60,Math.min(w-60,cur.x-30));ly=Math.max(2,cur.y-118);lpose='point';
-      rx=w/2+128;ry=6+sway;
-    }else{ly=6+sway;ry=6-sway;}
+      lx=Math.max(110,Math.min(w-110,cur.x-36));ly=Math.max(10,Math.min(h*.42,cur.y-150));lpose='point';
+      rx=w/2+172;ry=30+sway;
+    }else{ly=30+sway;ry=30-sway;}
     if(handL.x===0){handL.x=lx;handL.y=ly;handR.x=rx;handR.y=ry;}
     const k=animMode==='simple'?.16:.085;
     handL.x+=(lx-handL.x)*k;handL.y+=(ly-handL.y)*k;
     handR.x+=(rx-handR.x)*k;handR.y+=(ry-handR.y)*k;
-    const hs=Math.max(.72,Math.min(1.05,w/900));
+    const hs=Math.max(1.0,Math.min(1.32,w/680));
     drawHand(c,handL.x,handL.y,1,lpose,.97,hs);
     drawHand(c,handR.x,handR.y,-1,rpose,.97,hs);
   }
