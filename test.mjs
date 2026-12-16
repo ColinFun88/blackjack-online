@@ -58,6 +58,8 @@ async function playHand(players, opts = {}) {
   }
   let s = await host.poll();
   ok(s.players.filter(p => !p.isAI).every(p => p.bets.main === 100), '下注互見（主注同步）');
+  for (let i = 0; i < 16 && !s.players.some(p => p.isAI && p.bets.main > 0); i++) {
+    await sleep(300); s = await host.poll(); } // 電腦依序下注有節奏，等待第一位放籌碼
   ok(s.players.some(p => p.isAI && p.bets.main > 0), '電腦補位已下注');
   for (const p of players) await p.act('ready');
   s = await waitPhase(host, ['insurance', 'playing', 'settled']);
@@ -143,7 +145,20 @@ async function main() {
   while (hands < 8 && !(opts._timedOut && hands >= 2)) {
     if (hands > 0) { await host.act('next').catch(() => {});
       s = await waitPhase(host, ['betting']);
-      if (hands === 1) ok(s.phase === 'betting', '房主開下一局'); }
+      if (hands === 1) { ok(s.phase === 'betting', '房主開下一局');
+        ok(s.players.filter(p => !p.isAI).every(p => p.bets.main === 0 && p.bets.pair === 0),
+          '結算後注區清空、真人不自動沿用');
+        // 電腦依序重新下注（等待節奏完成）
+        let aiBet = false;
+        for (let i = 0; i < 20 && !aiBet; i++) { await sleep(300); s = await host.poll();
+          aiBet = s.players.filter(p => p.isAI).every(p => p.bets.main > 0 || p.resting); }
+        ok(aiBet, '電腦依序重新下注');
+        // 重複下注：房主上一局 main100+pair50+plus13 50
+        await host.act('repeat');
+        const hb = host.me().bets;
+        ok(hb.main === 100 && hb.pair === 50 && hb.plus13 === 50,
+          '重複下注金額正確 ' + JSON.stringify(hb));
+        await host.act('clear'); } }
     await playHand([host, p2, p3], opts);
     hands++;
   }
