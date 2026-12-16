@@ -156,6 +156,67 @@ button{font-family:inherit;cursor:pointer}
 #stage.compact #banner .bt{font-size:34px}
 .animrow{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:10px;font-size:13px}
 .animrow select{padding:7px;border-radius:8px;border:1px solid #d4af37;background:#0a2e22;color:#fff;font-size:14px}
+
+/* ===== 完整還原：對比 / 邊注放大 / 拖曳 / 洗牌 ===== */
+body{color:#f7efdb}
+.panel .box{background:rgba(7,26,20,.985);color:#f7efdb}
+.panel td,.panel th{color:#f7efdb}
+.panel th{color:#e8c96a}
+.panel .note,.note{color:#d9c9a3;opacity:1}
+.seat .meta{color:#cfe8d8}
+.betline{color:#bfe0ff}
+#status{color:#ffe9a8}
+.menuitem{color:#f7efdb}
+#betZones{align-items:center;gap:8px}
+.zone{position:relative;touch-action:none;user-select:none;-webkit-user-select:none}
+.zone .zn{font-size:16px;color:#fff3c4;text-shadow:0 1px 3px #000}
+.zone .zo{color:#e8d9ae;opacity:1}
+.zone.pair{border-radius:14px;min-width:150px;padding:12px 14px}
+.zone.round{width:104px;height:104px;border-radius:50%;padding:10px 4px}
+.zone.diamond{width:118px;height:92px;padding:14px 6px;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+.zone.main{min-width:132px;padding:16px 12px;border-radius:16px}
+.zone.drop-hot{outline:3px solid #ffe27a;box-shadow:0 0 24px rgba(255,226,122,.8)}
+.fbtn.drop-hot{outline:3px solid #9fd8ff}
+.chip{touch-action:none;user-select:none;-webkit-user-select:none}
+#dragGhost{position:absolute;z-index:80;pointer-events:none;width:48px;height:48px;border-radius:50%;
+ border:3px dashed #fff;font-weight:900;color:#fff;display:none;align-items:center;justify-content:center;
+ box-shadow:0 10px 22px rgba(0,0,0,.65);transform:translate(-50%,-50%)}
+#cutPill{position:absolute;left:50%;top:48px;transform:translateX(-50%);z-index:26;display:none;
+ padding:7px 16px;border-radius:999px;background:rgba(90,16,24,.92);border:1px solid #ffb3b3;
+ color:#ffe9e9;font-weight:800;font-size:14px;box-shadow:0 6px 18px rgba(0,0,0,.5)}
+#shoeBar{position:absolute;right:10px;top:48px;z-index:12;width:128px;padding:6px 9px;font-size:11px;color:#f7efdb}
+#shoeBar .track{height:7px;border-radius:99px;background:#000a;overflow:hidden;margin-top:4px}
+#shoeBar .fill{height:100%;background:linear-gradient(90deg,#e8c96a,#7dff9a);border-radius:99px}
+#shoeBar.warn .fill{background:linear-gradient(90deg,#ff8f8f,#ffb35c)}
+#eventOverlay{position:absolute;inset:0;z-index:45;display:none;align-items:center;justify-content:center;
+ background:rgba(2,14,10,.45);cursor:pointer}
+#eventOverlay .evbox{text-align:center;pointer-events:none}
+#eventOverlay .evt{font-size:34px;font-weight:900;letter-spacing:4px;color:#ffe9a8;text-shadow:0 3px 10px #000}
+#eventOverlay .evs{font-size:15px;color:#f7efdb;text-shadow:0 2px 6px #000;margin-top:4px}
+#eventOverlay .skip{font-size:12px;color:#d9c9a3;margin-top:10px}
+.stackAnim{position:relative;width:300px;height:120px;margin:0 auto 6px}
+.stackAnim .stk{position:absolute;top:18px;width:64px;height:90px;border-radius:7px;
+ background:repeating-linear-gradient(45deg,#8a1f30 0 6px,#641423 6px 12px);
+ border:2px solid #e8c96a;box-shadow:0 8px 18px rgba(0,0,0,.6)}
+.stackAnim .stk.l{left:52px;animation:riffleL 1.1s ease-in-out infinite alternate}
+.stackAnim .stk.r{right:52px;animation:riffleR 1.1s ease-in-out infinite alternate}
+.stackAnim .stk.m{left:118px;top:8px;animation:riffleM 1.1s ease-in-out infinite alternate}
+@keyframes riffleL{from{transform:rotate(-9deg) translateX(0)}to{transform:rotate(-2deg) translateX(26px)}}
+@keyframes riffleR{from{transform:rotate(9deg) translateX(0)}to{transform:rotate(2deg) translateX(-26px)}}
+@keyframes riffleM{from{transform:translateY(8px) scale(.96)}to{transform:translateY(-4px) scale(1.02)}}
+.stackAnim.feed .stk{animation:feedIn 1s ease-in-out infinite alternate}
+.stackAnim.feed .stk.l{left:20px}.stackAnim.feed .stk.m{left:105px}.stackAnim.feed .stk.r{right:20px}
+@keyframes feedIn{from{transform:translateX(-16px) rotate(-4deg)}to{transform:translateX(46px) rotate(3deg)}}
+#statsCurve{width:100%;height:110px;background:rgba(0,0,0,.35);border-radius:10px}
+.ach{display:inline-block;margin:3px;padding:5px 10px;border-radius:999px;border:1px solid #d4af37;
+ color:#ffe9a8;font-size:12px;font-weight:700}
+.ach.locked{opacity:.38;color:#d9c9a3}
+#stage.compact .zone.round{width:86px;height:86px}
+#stage.compact .zone.pair{min-width:124px;padding:9px}
+#stage.compact .zone.diamond{width:100px;height:78px}
+#stage.compact .zone.main{min-width:112px;padding:12px 8px}
+#stage.compact #shoeBar{width:104px;top:46px}
+#stage.compact #eventOverlay .evt{font-size:26px}
 </style></head><body>
 <div id="stage">
 <div id="tableArc"></div>
@@ -180,6 +241,7 @@ button{font-family:inherit;cursor:pointer}
   <button class="tbtn glass" onclick="copyInvite()">邀請</button>
   <button class="tbtn glass" onclick="openPanel('checkPanel')">檢查</button>
   <button class="tbtn glass" onclick="openPanel('reviewPanel')">覆盤</button>
+  <button class="tbtn glass" onclick="openPanel('statsPanel')">統計</button>
   <button class="tbtn glass" onclick="openPanel('chatPanel')">聊天</button>
   <button class="tbtn glass" id="soundBtn" onclick="toggleSound()">音效開</button>
   <button class="tbtn glass" onclick="goFullscreen()">⛶</button>
@@ -204,6 +266,13 @@ button{font-family:inherit;cursor:pointer}
  <div id="flyLayer"></div>
  </div>
  <div id="banner"><div class="bt"></div><div class="bs"></div></div>
+ <div id="cutPill">切牌出現・本局為本靴最後一局</div>
+ <div id="shoeBar" class="glass"></div>
+ <div id="dragGhost"></div>
+ <div id="eventOverlay" onclick="act('skipEvent')"><div class="evbox">
+  <div class="stackAnim" id="stackAnim"><div class="stk l"></div><div class="stk m"></div><div class="stk r"></div></div>
+  <div class="evt" id="evTitle"></div><div class="evs" id="evSub"></div>
+  <div class="skip">點按畫面跳過</div></div></div>
 </div>
 <div id="toast" class="glass"></div>
 
@@ -222,6 +291,8 @@ button{font-family:inherit;cursor:pointer}
 <div id="checkBody"></div><button class="ghostbtn" onclick="closePanels()">關閉</button></div></div>
 <div class="panel" id="reviewPanel"><div class="box"><h3>覆盤本局</h3>
 <div id="reviewBody"></div><button class="ghostbtn" onclick="closePanels()">關閉</button></div></div>
+<div class="panel" id="statsPanel"><div class="box"><h3>個人統計・歷史・成就（存在此瀏覽器）</h3>
+<div id="statsBody"></div><button class="ghostbtn" onclick="closePanels()">關閉</button></div></div>
 <div class="panel" id="chatPanel"><div class="box"><h3>同桌聊天</h3>
 <div id="chatLog"></div>
 <div style="display:flex;gap:6px;margin-bottom:8px">
@@ -237,7 +308,7 @@ button{font-family:inherit;cursor:pointer}
 <script>
 const $=id=>document.getElementById(id);
 const CHIPS=[[10,'#2471a3'],[50,'#229954'],[100,'#111'],[500,'#7d3c98'],[1000,'#c9a227'],[5000,'#c0392b']];
-const GOALS={personal:'個人EV最大',team:'全隊總損益',survival:'團隊存活',conserve:'守資金',chase:'追趕目標',protect:'保護關鍵隊友'};
+const GOALS={personal:'個人EV最大',team:'全隊總損益',survival:'團隊存活優先',conserve:'守資金/降波動',chase:'追趕目標',protect:'保護關鍵隊友',training:'決策訓練',research:'回收模式研究'};
 const COOPS={autonomous:'自主',majority:'多數配合',obey:'完全服從'};
 let code=localStorage.getItem('bj-code'), token=localStorage.getItem('bj-token');
 let S=null, selChip=100, soundOn=localStorage.getItem('bj-sound')!=='0', lastPhase='', lastRound=-1;
@@ -365,7 +436,7 @@ function render(){
   else if(!balAnim&&performance.now()>=settleHoldUntil&&m.balance!==displayBal
     &&!(prevSnap&&prevSnap.phase!=='settled'&&S.phase==='settled'))
     balAnim={from:displayBal,to:m.balance,t0:performance.now(),dur:600};
-  const phaseNames={betting:'下注階段',insurance:'保險階段',playing:'行動階段',dealer:'莊家結算',settled:'本局結算'};
+  const phaseNames={betting:'下注階段',insurance:'保險階段',playing:'行動階段',dealer:'莊家結算',settled:'本局結算',shuffling:'洗牌中',feeding:'棄牌回收中'};
   $('plaque').innerHTML='房間 <b>'+S.code+'</b> · 第 '+(S.round+(S.phase==='settled'?0:1))+' 局<br>'
     +(S.settings.tableType==='csm'?'澳門CSM':'學習牌靴')+' · 軟17'+(S.settings.hitSoft17?'要':'停')
     +' · 目標：'+GOALS[S.goalLocked||S.settings.goal];
@@ -375,7 +446,10 @@ function render(){
   else if(S.phase==='insurance') status='莊家 A — 買保險 / Even Money？';
   else if(S.phase==='playing'){ const cur=S.players[S.turnSeat];
     status=cur?(cur.id===S.meId?'輪到你行動！':'等待 '+cur.name+' 行動…'):''; }
-  else if(S.phase==='settled'&&S.review) status='全隊損益 '+fmtS(S.review.teamNet)+' · 莊家 '+S.review.dealerTotal+(S.review.dealerBj?' BJ':'');
+  else if(S.phase==='settled'&&S.review) status='全隊損益 '+fmtS(S.review.teamNet)+' · 莊家 '+S.review.dealerTotal+(S.review.dealerBj?' BJ':'')
+    +(S.pendingEvent==='shuffle'?' · 即將洗牌':S.pendingEvent==='feed'?' · 即將回收棄牌':'');
+  else if(S.phase==='shuffling') status='洗牌中…新靴即將開始';
+  else if(S.phase==='feeding') status='棄牌回收中…';
   $('status').textContent=status;
   $('balanceBtn').textContent='餘額 '+fmt(displayBal==null?m.balance:displayBal);
   $('soundBtn').textContent=soundOn?'音效開':'靜音';
@@ -393,8 +467,8 @@ function render(){
     const turn=S.phase==='playing'&&S.players[S.turnSeat]&&S.players[S.turnSeat].id===p.id;
     return '<div class="seat glass'+(turn?' turn':'')+(p.online?'':' off')+'" data-seat="'+p.id+'">'
       +'<div class="nm">'+(p.isHost?'👑 ':'')+escapeHtml(p.name)+(p.ready&&S.phase==='betting'?' ✓':'')+'</div>'
-      +'<div class="meta">'+(p.isAI?p.tag+' · '+p.moodLabel+(p.streak?' · '+(p.streak>0?'連贏':'連輸')+Math.abs(p.streak):'')
-        :(p.online?'真人':'斷線中'))+'</div>'
+      +'<div class="meta">'+(p.isAI?p.tag+' · '+p.moodLabel+(p.resting?' · 休息一局':p.streak?' · '+(p.streak>0?'連贏':'連輸')+Math.abs(p.streak):'')
+        :(p.online?'真人':'斷線中'))+(p.resting?' · 休息一局':'')+'</div>'
       +'<div class="bal">'+fmt(p.balance)+'</div>'
       +'<div class="handrow">'+(p.hands.length?p.hands.map((h,hi)=>handHTML(h,'small',turn&&hi===S.turnHand,p.id,hi)).join('')
         :'<div class="note" style="align-self:center">'+(S.phase==='betting'?(p.bets.main?'已下注':'思考中'):'未下注')+'</div>')+'</div>'
@@ -408,13 +482,13 @@ function render(){
   $('followRow').style.display=betting?'flex':'none';
   $('myZone').style.display=betting?'none':'block';
   if(betting){
-    const zones=[['minus13','-13','<13 賠1:1'],['pair','對子','11:1'],['main','主注','BJ 3:2'],
-      ['plus13','+13','>13 賠1:1'],['p213','21+3','最高100:1']];
-    $('betZones').innerHTML=zones.map(([z,n,o])=>'<button class="zone'+(z==='main'?' main':'')
-      +'" data-zone="'+z+'" onclick="placeBet(\''+z+'\')"><div class="zn">'+n+'</div><div class="zo">'+o+'</div>'
+    const zones=[['minus13','-13','<13 賠1:1','round'],['pair','ANY PAIR 對子','11 TO 1','pair'],['main','主注','BJ 3:2','main'],
+      ['plus13','+13','>13 賠1:1','round'],['p213','21+3','最高100:1','diamond']];
+    $('betZones').innerHTML=zones.map(([z,n,o,shape])=>'<button class="zone '+shape
+      +'" data-zone="'+z+'" onclick="zoneClick(event,\''+z+'\')"><div class="zn">'+n+'</div><div class="zo">'+o+'</div>'
       +'<div class="za">'+(m.bets[z]?fmt(m.bets[z]):'')+'</div></button>').join('');
     $('followRow').innerHTML=S.players.filter(p=>p.id!==S.meId).map(p=>
-      '<button class="fbtn" onclick="placeFollow(\''+p.id+'\')">押 '+escapeHtml(p.name.replace('（電腦）',''))
+      '<button class="fbtn" data-follow="'+p.id+'" onclick="placeFollow(\''+p.id+'\')">押 '+escapeHtml(p.name.replace('（電腦）',''))
       +((m.bets.follow[p.id])?' '+fmt(m.bets.follow[p.id]):'')+'</button>').join('');
   } else {
     const myTurn=S.phase==='playing'&&S.players[S.turnSeat]&&S.players[S.turnSeat].id===S.meId;
@@ -431,12 +505,14 @@ function render(){
     lastPhase=S.phase;
   }
   prevSnap=snapOf(S);
+  renderShoeInfo(); renderEventOverlay(); recordStats();
   launchFx(fxEvents);
   updateCamera();
   if($('checkPanel').classList.contains('open')) renderCheck();
   if($('reviewPanel').classList.contains('open')) renderReview();
   if($('chatPanel').classList.contains('open')) renderChat();
   if($('menuPanel').classList.contains('open')) renderMenu();
+  if($('statsPanel').classList.contains('open')) renderStats();
 }
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function settleFx(m){ /* 結算動畫改由 settleSequence 處理 */ if(true)return;
@@ -453,8 +529,8 @@ function settleFx(m){ /* 結算動畫改由 settleSequence 處理 */ if(true)ret
 }
 function renderBottom(m){
   $('chipRow').innerHTML=CHIPS.map(([v,c])=>'<button class="chip'+(selChip===v?' sel':'')
-    +'" style="background:'+c+'" onclick="selChip='+v+';render()">'+v+'</button>').join('')
-    +'<span class="note">點籌碼再點下注區</span>';
+    +'" data-chip="'+v+'" data-color="'+c+'" style="background:'+c+'" onclick="selChip='+v+';render()">'+v+'</button>').join('')
+    +'<span class="note">拖曳或點選籌碼下注・長按邊注區清除</span>';
   const A=[];
   if(S.phase==='betting'){
     A.push('<button class="act" onclick="act(\'clear\')">清除下注</button>');
@@ -502,7 +578,7 @@ function placeFollow(id){ chipSound();
 async function topup(mode,amount){ await act('topup',{mode,amount}); closePanels(); }
 function openPanel(id){ closePanels(); $(id).classList.add('open');
   if(id==='menuPanel')renderMenu(); if(id==='checkPanel')renderCheck();
-  if(id==='reviewPanel')renderReview(); if(id==='chatPanel')renderChat();
+  if(id==='reviewPanel')renderReview(); if(id==='chatPanel')renderChat(); if(id==='statsPanel')renderStats();
   if(id==='topupPanel'){const m=me();$('topupInfo').textContent='目前餘額 '+fmt(m.balance)
     +(S.settings.allowTopup||isHost()?'':'（房主已關閉隊友自行加碼）');} }
 function closePanels(){document.querySelectorAll('.panel').forEach(p=>p.classList.remove('open'));}
@@ -524,7 +600,13 @@ function renderMenu(){
   if(isHost()){
     h+='<div class="setrow"><span>檯型</span><select onchange="setSetting(\'tableType\',this.value)">'
       +'<option value="shoe"'+(s.tableType==='shoe'?' selected':'')+'>學習牌靴 6副</option>'
-      +'<option value="csm"'+(s.tableType==='csm'?' selected':'')+'>澳門 CSM（簡化）</option></select></div>';
+      +'<option value="csm"'+(s.tableType==='csm'?' selected':'')+'>澳門 CSM（整理區+緩衝）</option></select></div>';
+    h+='<div class="setrow"><span>CSM 餵機門檻</span><select onchange="setSetting(\'csmFeed\',+this.value)">'
+      +'<option value="0"'+(s.csmFeed===0?' selected':'')+'>每局回收</option>'
+      +'<option value="26"'+(s.csmFeed===26?' selected':'')+'>累積 26 張</option>'
+      +'<option value="52"'+(s.csmFeed===52?' selected':'')+'>累積 52 張</option></select></div>';
+    h+='<div class="setrow"><span>選擇性回收對照（假設情境）</span><input type="checkbox" '+(s.selectiveHypothesis?'checked':'')
+      +' onchange="setSetting(\'selectiveHypothesis\',this.checked)"></div>';
     h+='<div class="setrow"><span>莊家軟17</span><select onchange="setSetting(\'hitSoft17\',this.value===\'1\')">'
       +'<option value="0"'+(!s.hitSoft17?' selected':'')+'>停牌</option>'
       +'<option value="1"'+(s.hitSoft17?' selected':'')+'>要牌</option></select></div>';
@@ -551,6 +633,8 @@ function renderMenu(){
         +'</span></div>'; }
     h+='<button class="menuitem" onclick="if(confirm(\'重置局數與牌靴？\'))act(\'reset\')">重置局數</button>';
   }
+  h+='<button class="menuitem" onclick="openPanel(\'statsPanel\')">個人統計・歷史・成就</button>';
+  h+='<p class="note">個人統計存在此瀏覽器；房間與餘額在伺服器記憶體，免費版重啟後房間消失需重新開房（持久化需外部資料庫，尚未啟用）。滾注只放大波動，不改變莊家優勢。</p>';
   h+='<button class="menuitem" onclick="if(confirm(\'離開房間？\'))leaveRoom()">離開房間</button>';
   $('menuBody').innerHTML=h;
 }
@@ -574,36 +658,45 @@ function renderReview(){
       +dev.length+' 次：'+dev.map(d=>'手牌'+d.cards.map(c=>c.r===1?'A':Math.min(c.r,10)).join('+')
       +' 對莊'+(d.up.r===1?'A':Math.min(d.up.r,10))+' 選了 '+d.action+'（基本 '+d.basic+'）').join('；')+'</td></tr>';
   }
-  h+='</table><p class="note">決策評分看事前基本策略，不看結果運氣；偏離可能是情緒、目標配合或個人判斷。</p>';
+  h+='</table>';
+  h+='<h3>期望 vs 實際（決策 EV 合計）</h3><table><tr><th>玩家</th><th>期望損益</th><th>實際</th><th>運氣殘差</th><th>情緒</th></tr>'
+    +r.players.map(p=>'<tr><td>'+escapeHtml(p.name)+'</td><td>'+fmtS(p.expected||0)+'</td><td>'
+      +fmtS(p.net)+'</td><td class="'+((p.luck||0)>0?'win':(p.luck||0)<0?'lose':'')+'">'+fmtS(p.luck||0)
+      +'</td><td>'+(p.moodLabel||'')+(p.resting?'・休息':'')+'</td></tr>').join('')+'</table>';
+  const allDec=r.players.flatMap(p=>p.decisions.map(d=>({...d,name:p.name})));
+  if(allDec.length){
+    h+='<h3>逐決策 EV 損失評級</h3><table><tr><th>玩家</th><th>手牌</th><th>選擇</th><th>基本</th><th>EV損失/注</th><th>評級</th><th>原因</th></tr>'
+      +allDec.map(d=>{const loss=d.evLoss==null?null:d.evLoss;
+        const grade=loss==null?'—':loss<0.005?'⭐ 最佳':loss<0.03?'可接受':loss<0.1?'偏差':'明顯錯誤';
+        return '<tr><td>'+escapeHtml(d.name)+'</td><td>'
+          +d.cards.map(c=>c.r===1?'A':Math.min(c.r,10)).join('+')+' 對 '+(d.up.r===1?'A':Math.min(d.up.r,10))
+          +'</td><td>'+d.action+'</td><td>'+d.basic+'</td><td>'+(loss==null?'—':loss.toFixed(3))
+          +'</td><td>'+grade+'</td><td>'+escapeHtml(d.reason||'')+'</td></tr>';}).join('')+'</table>';
+  }
+  h+='<p class="note">決策評分看事前 EV，不看結果運氣；期望 vs 實際的差就是運氣殘差。偏離原因分個性／情緒／配合團隊目標。</p>';
   $('reviewBody').innerHTML=h;
 }
 // ---------- 檢查本局（未知池遞迴，暗牌不洩漏） ----------
 function dealerDist(counts, upVal, hitSoft17){
-  // 回傳 {17..21,bust,bj} 與補牌張數聯合分布 draws[張數][結果]
-  const total=counts.reduce((a,b)=>a+b,0);
+  // 未知池比例遞迴（近精確、快速）；回傳 {結果|補牌張數: 機率}
+  const N=counts.reduce((a,b)=>a+b,0)||1;
+  const probs=counts.map(c=>c/N);
   const memo={};
-  function rec(cnts, tot, soft, cards, draws){
-    const key=cnts.join(',')+'|'+tot+'|'+(soft?1:0)+'|'+cards;
-    // 張數維度另外累加，不用 memo 合併 draws 時需小心：memo 存 draws 分布
+  function rec(tot,soft,cards,draws){
+    const key=tot+'|'+(soft?1:0)+'|'+cards+'|'+draws;
     if(memo[key]) return memo[key];
-    const out={};
-    const add=(k,v)=>{out[k]=(out[k]||0)+v;};
-    const n=cnts.reduce((a,b)=>a+b,0);
-    if(cards===2&&tot===21){ add('bj|0',1); memo[key]=out; return out; }
-    if(tot>21){ add('bust|'+draws,1); memo[key]=out; return out; }
-    if(tot>=17&&!(tot===17&&soft&&hitSoft17)){ add(tot+'|'+draws,1); memo[key]=out; return out; }
-    for(let i=0;i<10;i++){ if(!cnts[i])continue;
-      const p=cnts[i]/n; const nc=cnts.slice(); nc[i]--;
-      const v=i===0?11:i+1;
-      let nt=tot+v, ns=soft||i===0;
-      if(nt>21&&ns){ nt-=10; ns=false; }
-      // 軟點降級後若仍有 A 計 11 的情況簡化處理
-      const sub=rec(nc,nt,ns,cards+1,draws+1);
-      for(const k in sub) add(k,p*sub[k]);
-    }
+    const out={}; const add=(k,v)=>{out[k]=(out[k]||0)+v;};
+    if(cards===2&&tot===21){add('bj|0',1);memo[key]=out;return out;}
+    if(tot>21){add('bust|'+draws,1);memo[key]=out;return out;}
+    if(tot>=17&&!(tot===17&&soft&&hitSoft17)){add(tot+'|'+draws,1);memo[key]=out;return out;}
+    for(let i=0;i<10;i++){ if(!probs[i])continue;
+      const v=i===0?11:i+1; let nt=tot+v,ns=soft||i===0;
+      if(nt>21&&ns){nt-=10;ns=false;}
+      const sub=rec(nt,ns,cards+1,draws+1);
+      for(const k in sub)add(k,probs[i]*sub[k]); }
     memo[key]=out; return out;
   }
-  return rec(counts.slice(), upVal, upVal===11, 1, 0);
+  return rec(upVal,upVal===11,1,0);
 }
 function standEV(dist, myTotal, myBj){
   let ev=0;
@@ -615,26 +708,49 @@ function standEV(dist, myTotal, myBj){
   return ev;
 }
 function hitEV(counts, tot, soft, distFn){
-  const n=counts.reduce((a,b)=>a+b,0); let ev=0;
-  for(let i=0;i<10;i++){ if(!counts[i])continue; const p=counts[i]/n;
-    const v=i===0?11:i+1; let nt=tot+v, ns=soft||i===0;
-    if(nt>21&&ns){nt-=10;ns=false;}
-    if(nt>21) ev-=p;
-    else if(nt===21) ev+=p*standEV(distFn(counts,i),21,false);
-    else ev+=p*Math.max(standEV(distFn(counts,i),nt,false), hitEV(dec(counts,i),nt,ns,distFn));
+  const N=counts.reduce((a,b)=>a+b,0)||1;
+  const probs=counts.map(c=>c/N);
+  const baseDist=distFn(counts,0);
+  const memo={};
+  function rec(t,so){
+    const key=t+'|'+(so?1:0);
+    if(memo[key]!=null)return memo[key];
+    let ev=0;
+    for(let i=0;i<10;i++){ if(!probs[i])continue;
+      const v=i===0?11:i+1; let nt=t+v,ns=so||i===0;
+      if(nt>21&&ns){nt-=10;ns=false;}
+      if(nt>21)ev-=probs[i];
+      else ev+=probs[i]*Math.max(standEV(baseDist,nt,false),nt===21?-9:rec(nt,ns)); }
+    memo[key]=ev; return ev;
   }
-  return ev;
+  return rec(tot,soft);
 }
 function dec(c,i){const n=c.slice();n[i]--;return n;}
 function renderCheck(){
   const m=me(); const counts=S.unknownCounts;
   const up=S.dealer[0];
-  let h='<p class="note">未知池 '+counts.reduce((a,b)=>a+b,0)+' 張（剩餘牌靴＋莊家暗牌，暗牌不洩漏）。'
-    +'目標：'+GOALS[S.goalLocked||S.settings.goal]+'。檢查不凍結全桌，行動時限照走。</p>';
+  const decksLeft=Math.max(.5,(S.shoeLeft||52)/52);
+  const trueCount=(S.runningCount||0)/decksLeft;
+  let h='<p class="note">未知池 '+counts.reduce((a,b)=>a+b,0)+' 張（剩餘牌靴＋莊家暗牌，暗牌不洩漏'
+    +(S.settings.tableType==='csm'?'；CSM 緩衝 '+(S.bufferCount||0)+' 張與整理區 '+(S.discardCount||0)+' 張已排除在可抽池外':'')
+    +'）。目標：'+GOALS[S.goalLocked||S.settings.goal]+'。檢查不凍結全桌，行動時限照走。</p>'
+    +'<p class="note">'+(S.settings.tableType==='csm'
+      ?'澳門 CSM：整理區 '+(S.discardCount||0)+'/'+(S.settings.csmFeed===0?'每局':S.settings.csmFeed)
+        +'，達門檻局間餵機；緩衝牌暫不可抽。'
+        +(S.settings.selectiveHypothesis?'選擇性回收對照已開（假設情境：僅為個人觀察，未證實為賭場作法）。':'')
+      :'學習牌靴：剩 '+(S.shoeLeft||0)+' 張，切牌位置剩 '+(S.cutAt||78)+' 張'
+        +(S.cutAnnounced?'，切牌已出現（本局最後一局）':'')
+        +'；流水計數 '+(S.runningCount||0)+'，真實計數 '+(trueCount>=0?'+':'')+trueCount.toFixed(1))
+    +'。目標達成估計為啟發式評分（非真實機率），僅供相對比較。</p>';
   if(!up){ $('checkBody').innerHTML=h+'<p class="note">尚未發牌。邊注參考（6 副牌）：任意對子命中約 7.4%、EV 約 -0.11/注；'
     +'+13/-13 EV 約 -0.07/注；21+3 命中約 9.7%、EV 約 -0.05/注。邊注莊家優勢遠高於主注。</p>'; return; }
   const upVal=up.r===1?11:Math.min(up.r,10);
-  const dist=dealerDist(counts, upVal, S.settings.hitSoft17);
+  let dist=dealerDist(counts, upVal, S.settings.hitSoft17);
+  if(S.peeked){ // Peek 後條件分布：莊家確定非 BJ
+    const nb={}; let tot=0;
+    for(const k in dist){ if(k.split('|')[0]==='bj')continue; nb[k]=dist[k]; tot+=dist[k]; }
+    if(tot>0){ for(const k in nb)nb[k]/=tot; dist=nb; }
+  }
   // 莊家最終分布 + 補牌路徑
   const finals={}, draws={};
   for(const k in dist){ const [res,d]=k.split('|');
@@ -691,10 +807,356 @@ function renderCheck(){
     if(up.r===1){ const pBj=finals['bj']||0;
       h+='<p class="note">保險 EV/注：'+(3*pBj-1).toFixed(3)+'（莊家 BJ 機率 '+pct(pBj)+'，EV 為正才值得買）</p>'; }
   }
-  h+='<p class="note">邊注參考（6 副）：對子命中約 7.4% EV -0.11；±13 EV 約 -0.07；21+3 命中約 9.7% EV -0.05。'
-    +'分牌 EV 未列（近似複雜），依基本策略：A、8 必分，10、5 不分。</p>';
+  // 邊注精確（依未知池點數組成枚舉；已發牌時顯示本局結果）
+  h+=sideCheckHTML(m,up);
+  // 押隊友 EV（完成手精確、未完成近似）
+  const follows=Object.entries(m.bets.follow||{}).filter(([,a])=>a>0);
+  if(follows.length){
+    h+='<h3>押隊友 EV</h3><table><tr><th>對象</th><th>押注</th><th>預期損益</th><th>說明</th></tr>'
+      +follows.map(([tid,amt])=>{const t=S.players.find(x=>x.id===tid);
+        const th=t&&t.hands[0];
+        let ev=null,note='未發牌';
+        if(th){ let w=0,tt=0,l=0;
+          for(const k in dist){const res=k.split('|')[0],pr=dist[k];
+            if(th.bj){res==='bj'?tt+=pr:w+=pr;}
+            else if(res==='bj')l+=pr; else if(res==='bust')w+=pr;
+            else if(th.total>+res)w+=pr; else if(th.total===+res)tt+=pr; else l+=pr;}
+          const roi=th.bj?1.5*w:(w-l);
+          ev=amt*Math.max(-1,Math.min(1.5,roi));
+          note=th.done?'完成手（精確）':'未完成手（近似，未計後續行動）'; }
+        return '<tr><td>'+escapeHtml(t?t.name:'隊友')+'</td><td>'+fmt(amt)+'</td><td>'
+          +(ev==null?'—':fmtS(ev))+'</td><td>'+note+'</td></tr>';}).join('')+'</table>';
+  }
+  // 犧牲實驗室（配對蒙地卡羅，快取）
+  if(myHand&&S.phase==='playing'&&!myHand.bj)
+    h+='<h3>犧牲實驗室（模擬）</h3><div id="labBody">'+labHTML(m,myHand,counts,upVal)+'</div>';
+  h+='<p class="note">分牌 EV 為近似（兩手獨立）；犧牲實驗室為配對蒙地卡羅模擬含信賴區間，非精確值。'
+    +'事前吃牌通常不提高隊友期望，價值主要在資訊揭露與非 EV 目標。</p>';
   $('checkBody').innerHTML=h;
 }
+
+
+// 邊注檢查：未知池枚舉（rank 組成）
+function sideCheckHTML(m,up){
+  const rc=S.unknownRankCounts;
+  const myCards=m.hands.length?m.hands[0].cards.slice(0,2):[];
+  if(myCards.length===2&&up){
+    const sum=myCards.reduce((a,c)=>a+(c.r===1?1:Math.min(c.r,10)),0);
+    const pair=myCards[0].r===myCards[1].r;
+    const rows=[['任意對子',m.bets.pair,pair?'命中 11:1':'未命中'],
+      ['+13',m.bets.plus13,sum>13?'命中':(sum===13?'剛好13雙輸':'未命中')],
+      ['-13',m.bets.minus13,(myCards.every(c=>c.r===1)?'雙A命中7:1':sum<13?'命中':sum===13?'剛好13雙輸':'未命中')],
+      ['21+3',m.bets.p213,'首兩張合計 '+sum]];
+    return '<h3>邊注（本局結果）</h3><table><tr><th>邊注</th><th>已下注</th><th>結果</th></tr>'
+      +rows.map(r=>'<tr><td>'+r[0]+'</td><td>'+(r[1]?fmt(r[1]):'—')+'</td><td>'+r[2]+'</td></tr>').join('')
+      +'</table>';
+  }
+  if(!rc) return '';
+  const N=rc.reduce((a,b)=>a+b,0); if(N<10)return '';
+  // 對子
+  let pPair=0; for(let r=0;r<13;r++)pPair+=rc[r]/N*((rc[r]-1)/(N-1));
+  // ±13（A=1）
+  let pPlus=0,pMinus=0,pAA=0;
+  const v=r=>r===0?1:Math.min(r+1,10);
+  for(let a=0;a<13;a++)for(let b=0;b<13;b++){
+    const pr=rc[a]/N*((rc[b]-(a===b?1:0))/(N-1)); if(pr<=0)continue;
+    const sum=v(a)+v(b);
+    if(sum>13)pPlus+=pr; else if(sum<13)pMinus+=pr;
+    if(a===0&&b===0)pAA+=pr;
+  }
+  const evPair=12*pPair-1, evPlus=2*pPlus-1, evMinus=(pMinus-pAA)+7*pAA-(1-pMinus);
+  // 21+3 近似基準（花色組成未知池未提供，用 6 副基準並標示）
+  return '<h3>邊注命中率 / EV（依未知池枚舉）</h3>'
+    +'<table><tr><th>邊注</th><th>命中率</th><th>EV/注</th><th>莊家優勢</th></tr>'
+    +[['任意對子 11:1',pPair,evPair],['+13 1:1',pPlus,evPlus],['-13 1:1（雙A 7:1）',pMinus,evMinus]]
+      .map(r=>'<tr><td>'+r[0]+'</td><td>'+(r[1]*100).toFixed(1)+'%</td><td>'+r[2].toFixed(3)
+        +'</td><td>'+(-r[2]*100).toFixed(1)+'%</td></tr>').join('')
+    +'<tr><td>21+3</td><td>約9.7%</td><td>約-0.046</td><td>約4.6%（6副基準）</td></tr></table>'
+    +'<p class="note">邊注莊家優勢遠高於主注，娛樂為主。</p>';
+}
+// 犧牲實驗室：配對模擬「我要牌吃牌 vs 停牌」對隊友與全隊
+let labCache={key:'',html:''};
+function labHTML(m,myHand,counts,upVal){
+  const key=[S.round,S.turnSeat,S.turnHand,myHand.total,counts.join(',')].join('|');
+  if(labCache.key===key) return labCache.html;
+  const t0=performance.now();
+  const SIMS=900;
+  const teammates=S.players.filter(p=>p.id!==S.meId&&p.hands.length)
+    .map(p=>({name:p.name,persona:p.persona,mood:p.mood,isAI:p.isAI,
+      hands:p.hands.map(h=>({total:h.total,soft:h.soft,bet:h.bet,done:h.done,cards:h.cards.length,bj:h.bj}))}));
+  const devP=p=>{ if(!p.isAI)return 0.05;
+    let d=p.persona==='datong'?0.16:p.persona==='mia'?0.14:p.persona==='azhe'?0.07:0.02;
+    if(S.settings.coop==='obey')d=0; else if(S.settings.coop==='majority')d*=.5;
+    if(p.mood<=-2&&p.persona==='datong')d+=.12;
+    return d; };
+  function drawVal(pool){ // pool: counts array mutated
+    let n=0; for(const c of pool)n+=c; if(!n)return 10;
+    let x=Math.random()*n;
+    for(let i=0;i<10;i++){ x-=pool[i]; if(x<0){pool[i]--;return i===0?11:i+1;} }
+    return 10;
+  }
+  function playHandSim(pool,total,soft,dev){
+    let guard=0;
+    while(total<21&&guard++<12){
+      let act;
+      if(soft) act=total>=19?'S':total===18?(upVal>=9?'H':'S'):'H';
+      else act=total>=17?'S':total>=13?(upVal<=6?'S':'H'):total===12?(upVal>=4&&upVal<=6?'S':'H'):'H';
+      if(Math.random()<dev) act=act==='S'?'H':'S';
+      if(act==='S')break;
+      const v=drawVal(pool); total+=v; if(v===11)soft=true;
+      if(total>21&&soft){total-=10;soft=false;}
+    }
+    return total;
+  }
+  function dealerSim(pool){
+    let total=upVal,soft=upVal===11,cards=1;
+    while(total<17||(total===17&&soft&&S.settings.hitSoft17)){
+      const v=drawVal(pool); total+=v; if(v===11)soft=true; cards++;
+      if(total>21&&soft){total-=10;soft=false;}
+      if(cards>12)break;
+    }
+    return {total,bj:cards===2&&total===21};
+  }
+  function settleOne(total,bj,d){
+    if(total>21)return -1;
+    if(bj)return d.bj?0:1.5;
+    if(d.bj)return -1;
+    if(d.total>21)return 1;
+    return total>d.total?1:total<d.total?-1:0;
+  }
+  // 配對：同一未知池複本，兩情境共用隨機種子不可行，改大樣本比較 + CI
+  const res={hit:[],stand:[]};
+  for(const mode of ['stand','hit']){
+    let teamSum=0,teamSq=0,mySum=0,survive=0;
+    for(let i=0;i<SIMS;i++){
+      const pool=counts.slice();
+      // 莊家暗牌先抽（peek 條件：非 BJ 重抽簡化）
+      let hole=drawVal(pool);
+      if(S.peeked&&((upVal===11&&hole===10)||(upVal===10&&hole===11))){ pool[hole===11?0:9]++; hole=drawVal(pool); }
+      let myTotal=myHand.total,mySoft=myHand.soft;
+      if(mode==='hit'){ const v=drawVal(pool); myTotal+=v; if(v===11)mySoft=true;
+        if(myTotal>21&&mySoft){myTotal-=10;mySoft=false;}
+        if(myTotal<21) myTotal=playHandSim(pool,myTotal,mySoft,0); }
+      const teamHands=[];
+      for(const t of teammates)for(const h of t.hands){
+        const tot=h.done||h.bj?h.total:playHandSim(pool,h.total,h.soft,devP(t));
+        teamHands.push({total:tot,bj:h.bj,bet:h.bet});
+      }
+      // 莊家用暗牌續打
+      const dpool=pool; let dTotal=upVal+hole,dSoft=upVal===11||hole===11,dCards=2;
+      if(dTotal>21&&dSoft){dTotal-=10;dSoft=false;}
+      const anyAlive=myTotal<=21||teamHands.some(h=>h.total<=21);
+      while(anyAlive&&(dTotal<17||(dTotal===17&&dSoft&&S.settings.hitSoft17))){
+        const v=drawVal(dpool); dTotal+=v; if(v===11)dSoft=true; dCards++;
+        if(dTotal>21&&dSoft){dTotal-=10;dSoft=false;} if(dCards>12)break;
+      }
+      const d={total:dTotal,bj:dCards===2&&dTotal===21};
+      const myNet=settleOne(myTotal,myHand.bj,d)*(myHand.bet||100);
+      let teamNet=myNet;
+      for(const h of teamHands)teamNet+=settleOne(h.total,h.bj,d)*h.bet;
+      teamSum+=teamNet; teamSq+=teamNet*teamNet; mySum+=myNet;
+      if(teamHands.every(h=>h.total<=21))survive++;
+    }
+    const mean=teamSum/SIMS, sd=Math.sqrt(Math.max(0,teamSq/SIMS-mean*mean));
+    res[mode]={team:mean,my:mySum/SIMS,survive:survive/SIMS,ci:1.96*sd/Math.sqrt(SIMS)};
+  }
+  const diff=res.hit.team-res.stand.team;
+  const html='<table><tr><th>情境</th><th>你的預期</th><th>全隊預期</th><th>隊友全存活</th></tr>'
+    +[['停牌（讓牌給後面）',res.stand],['要牌（吃一張）',res.hit]]
+      .map(r=>'<tr><td>'+r[0]+'</td><td>'+fmtS(r[1].my)+'</td><td>'+fmtS(r[1].team)
+        +' ±'+fmt(r[1].ci)+'</td><td>'+(r[1].survive*100).toFixed(1)+'%</td></tr>').join('')
+    +'</table><p class="note">要牌對全隊期望差 '+fmtS(diff)+'（'+SIMS+' 次配對模擬，95% CI ±'
+    +fmt(Math.hypot(res.hit.ci,res.stand.ci))+'；隊友以基本策略＋人格×情緒×配合度偏離機率行動）。'
+    +(Math.abs(diff)<Math.hypot(res.hit.ci,res.stand.ci)
+      ?'差異在誤差範圍內：事前吃牌不提高隊友期望。'
+      :'差異超出誤差範圍，請結合目標判斷。')
+    +' 計算耗時 '+Math.round(performance.now()-t0)+'ms。</p>';
+  labCache={key,html};
+  return html;
+}
+
+// ---------- 完整還原：拖曳下注 / 長按清除 / 統計成就 / 牌靴資訊 ----------
+let suppressZoneClick=0;
+function zoneClick(ev,zone){
+  if(Date.now()<suppressZoneClick) return;
+  placeBet(zone);
+}
+function stagePoint(clientX,clientY){
+  // 螢幕座標 -> 舞台座標（處理直式強制橫式旋轉）
+  const st=$('stage'), r=st.getBoundingClientRect();
+  const w=st.clientWidth,h=st.clientHeight;
+  if(window.innerHeight>window.innerWidth){
+    // 舞台旋轉 90 度：螢幕 x 對應舞台 y（反向），螢幕 y 對應舞台 x
+    return {x:(clientY-r.top)/r.height*w, y:(1-(clientX-r.left)/r.width)*h};
+  }
+  return {x:(clientX-r.left)/r.width*w, y:(clientY-r.top)/r.height*h};
+}
+function dropTargetAt(clientX,clientY){
+  const el=document.elementFromPoint(clientX,clientY);
+  if(!el) return null;
+  const z=el.closest?el.closest('[data-zone]'):null;
+  if(z) return {kind:'zone',zone:z.dataset.zone,el:z};
+  const f=el.closest?el.closest('[data-follow]'):null;
+  if(f) return {kind:'follow',targetId:f.dataset.follow,el:f};
+  return null;
+}
+document.addEventListener('pointerdown',e=>{
+  const chip=e.target.closest?e.target.closest('[data-chip]'):null;
+  const zone=e.target.closest?e.target.closest('[data-zone]'):null;
+  if(chip && S && S.phase==='betting'){
+    const val=+chip.dataset.chip, color=chip.dataset.color;
+    const startX=e.clientX,startY=e.clientY; let dragging=false;
+    const ghost=$('dragGhost');
+    const move=ev=>{
+      if(!dragging && Math.hypot(ev.clientX-startX,ev.clientY-startY)>10){
+        dragging=true; selChip=val;
+        ghost.style.display='flex'; ghost.style.background=color; ghost.textContent=val;
+      }
+      if(dragging){
+        const pt=stagePoint(ev.clientX,ev.clientY);
+        ghost.style.left=pt.x+'px'; ghost.style.top=pt.y+'px';
+        document.querySelectorAll('.drop-hot').forEach(x=>x.classList.remove('drop-hot'));
+        const t=dropTargetAt(ev.clientX,ev.clientY);
+        if(t) t.el.classList.add('drop-hot');
+      }
+    };
+    const up=ev=>{
+      document.removeEventListener('pointermove',move);
+      document.removeEventListener('pointerup',up);
+      ghost.style.display='none';
+      document.querySelectorAll('.drop-hot').forEach(x=>x.classList.remove('drop-hot'));
+      if(dragging){
+        suppressZoneClick=Date.now()+350;
+        const t=dropTargetAt(ev.clientX,ev.clientY);
+        if(t&&t.kind==='zone') placeBet(t.zone);
+        else if(t&&t.kind==='follow') placeFollow(t.targetId);
+      }
+    };
+    document.addEventListener('pointermove',move);
+    document.addEventListener('pointerup',up);
+  }
+  if(zone && S && S.phase==='betting'){
+    const z=zone.dataset.zone;
+    const timer=setTimeout(()=>{
+      suppressZoneClick=Date.now()+450;
+      chipSound(); act('clearZone',{zone:z}); toast('已清除該區下注');
+    },550);
+    const cancel=()=>{clearTimeout(timer);
+      document.removeEventListener('pointerup',cancel);
+      document.removeEventListener('pointermove',cancel);};
+    document.addEventListener('pointerup',cancel);
+    document.addEventListener('pointermove',cancel);
+  }
+});
+function renderShoeInfo(){
+  const bar=$('shoeBar'), pill=$('cutPill'); if(!S||!bar)return;
+  pill.style.display=(S.cutAnnounced&&S.phase!=='shuffling')?'block':'none';
+  const total=312;
+  if(S.settings.tableType==='csm'){
+    const th=S.settings.csmFeed;
+    bar.innerHTML='CSM 整理區 '+(S.discardCount||0)+'/'+(th===0?'每局':th)
+      +' · 緩衝 '+(S.bufferCount||0)+' 張'
+      +'<div class="track"><div class="fill" style="width:'
+      +Math.min(100,(S.discardCount||0)/Math.max(1,th||26)*100)+'%"></div></div>';
+    bar.classList.toggle('warn',th>0&&(S.discardCount||0)>=th-8);
+  }else{
+    const left=S.shoeLeft||0, pct=Math.round(left/total*100);
+    const decksLeft=Math.max(.5,left/52);
+    const tc=(S.runningCount||0)/decksLeft;
+    bar.innerHTML='牌靴剩 '+left+' 張（'+pct+'%）· 真實計數 '+(tc>=0?'+':'')+tc.toFixed(1)
+      +'<div class="track"><div class="fill" style="width:'+pct+'%"></div></div>';
+    bar.classList.toggle('warn',left<=(S.cutAt||78)+26);
+  }
+}
+let lastEventId=0, overlaySoundAt=0;
+function renderEventOverlay(){
+  const ov=$('eventOverlay'); if(!S||!ov)return;
+  const show=S.phase==='shuffling'||S.phase==='feeding';
+  ov.style.display=show?'flex':'none';
+  if(show){
+    $('stackAnim').className='stackAnim'+(S.phase==='feeding'?' feed':'');
+    $('evTitle').textContent=S.phase==='shuffling'?'洗牌・新靴開始':'棄牌已回收';
+    $('evSub').textContent=S.phase==='shuffling'
+      ?'切兩疊交錯整理・燒牌一張・真實計數歸零'
+      :'整理區整疊推入洗牌機（緩衝牌暫不可抽）';
+    if(Date.now()-overlaySoundAt>3000){ overlaySoundAt=Date.now(); shuffleSound(); }
+  }
+  if(S.event&&S.event.id!==lastEventId){
+    lastEventId=S.event.id;
+    if(S.event.type==='shuffled') toast('新靴開始・真實計數歸零');
+    if(S.event.type==='fed') toast('棄牌已回收（'+S.event.count+' 張進緩衝）');
+  }
+}
+function shuffleSound(){ if(!soundOn)return;
+  [0,180,360,560,780].forEach(d=>setTimeout(()=>noiseBurst(.14,1800,.10,'bandpass'),d)); }
+// ---- 個人統計 / 歷史 / 成就（localStorage）----
+const ACH=[
+ ['first','初入牌桌','完成第 1 局'],['ten','小試身手','完成 10 局'],['fifty','常客','完成 50 局'],
+ ['bj','Blackjack！','拿到 Blackjack'],['bigwin','大贏一局','單局淨贏 ≥ 1000'],
+ ['side','邊注命中','邊注單局淨贏'],['team','團隊勝利','全隊單局淨贏 ≥ 500'],
+ ['comeback','逆轉','單局由負轉正結算'],['shuffle','見證洗牌','經歷一次洗牌/回收'],
+ ['rich','籌碼大亨','餘額達 20000']];
+function loadStats(){
+  try{ return JSON.parse(localStorage.getItem('bj-stats'))||null; }catch(e){ return null; }
+}
+function saveStats(st){ try{localStorage.setItem('bj-stats',JSON.stringify(st));}catch(e){} }
+let recordedKey='';
+function recordStats(){
+  if(!S||S.phase!=='settled'||!S.review) return;
+  const key=S.code+':'+S.review.round+':'+S.meId;
+  if(recordedKey===key) return; recordedKey=key;
+  const st=loadStats()||{rounds:0,net:0,sideNet:0,wins:0,losses:0,history:[],ach:{},curve:[0]};
+  const mine=S.review.players.find(x=>x.id===S.meId);
+  if(!mine) return;
+  if(st.lastKey===key) return; st.lastKey=key;
+  st.rounds++; st.net+=mine.net;
+  const side=mine.rows.filter(r=>['pair','plus13','minus13','p213'].includes(r.zone))
+    .reduce((a,r)=>a+r.profit,0);
+  st.sideNet+=side;
+  if(mine.net>0)st.wins++; else if(mine.net<0)st.losses++;
+  st.curve.push(st.net); if(st.curve.length>200)st.curve.shift();
+  st.history.unshift({at:Date.now(),round:S.review.round,net:mine.net,side,
+    team:S.review.teamNet,balance:mine.balance});
+  st.history=st.history.slice(0,50);
+  const unlock=k=>{ if(!st.ach[k]){ st.ach[k]=Date.now();
+    const a=ACH.find(x=>x[0]===k); if(a)setTimeout(()=>toast('🏆 成就解鎖：'+a[1]),600); } };
+  unlock('first'); if(st.rounds>=10)unlock('ten'); if(st.rounds>=50)unlock('fifty');
+  if(mine.hands.some(h=>h.result==='Blackjack'))unlock('bj');
+  if(mine.net>=1000)unlock('bigwin');
+  if(side>0)unlock('side');
+  if(S.review.teamNet>=500)unlock('team');
+  if(mine.balance>=20000)unlock('rich');
+  if(S.pendingEvent)unlock('shuffle');
+  saveStats(st);
+}
+function renderStats(){
+  const st=loadStats();
+  if(!st||!st.rounds){ $('statsBody').innerHTML='<p class="note">尚無紀錄。打完一局後這裡會累積你的局數、損益曲線、邊注損益與成就，存在此瀏覽器，重開接續（換裝置不跟隨）。</p>'; return; }
+  let h='<table><tr><th>累計局數</th><th>總損益</th><th>邊注損益</th><th>勝/負局</th></tr><tr>'
+    +'<td>'+st.rounds+'</td><td class="'+(st.net>0?'win':st.net<0?'lose':'')+'">'+fmtS(st.net)+'</td>'
+    +'<td class="'+(st.sideNet>0?'win':st.sideNet<0?'lose':'')+'">'+fmtS(st.sideNet)+'</td>'
+    +'<td>'+st.wins+' / '+st.losses+'</td></tr></table>';
+  h+='<h3>損益曲線</h3><canvas id="statsCurve" width="560" height="110"></canvas>';
+  h+='<h3>成就</h3><div>'+ACH.map(a=>'<span class="ach'+(st.ach[a[0]]?'':' locked')
+    +'" title="'+a[2]+'">'+a[1]+'</span>').join('')+'</div>';
+  h+='<h3>最近紀錄</h3><table><tr><th>局</th><th>你的損益</th><th>邊注</th><th>全隊</th><th>餘額</th></tr>'
+    +st.history.slice(0,12).map(x=>'<tr><td>第'+x.round+'局</td><td class="'
+      +(x.net>0?'win':x.net<0?'lose':'')+'">'+fmtS(x.net)+'</td><td>'+fmtS(x.side)
+      +'</td><td>'+fmtS(x.team)+'</td><td>'+fmt(x.balance)+'</td></tr>').join('')+'</table>';
+  h+='<button class="menuitem" onclick="if(confirm(\'清除個人統計與成就？\')){localStorage.removeItem(\'bj-stats\');renderStats();}">清除個人統計</button>';
+  $('statsBody').innerHTML=h;
+  const cv=$('statsCurve'); if(cv&&st.curve.length>1){
+    const c=cv.getContext('2d'),W=cv.width,H=cv.height;
+    const min=Math.min(0,...st.curve),max=Math.max(0,...st.curve),rg=(max-min)||1;
+    c.strokeStyle='rgba(255,255,255,.25)';c.beginPath();
+    const y0=H-8-(0-min)/rg*(H-16);c.moveTo(0,y0);c.lineTo(W,y0);c.stroke();
+    c.strokeStyle='#e8c96a';c.lineWidth=2.4;c.beginPath();
+    st.curve.forEach((v,i)=>{const x=i/(st.curve.length-1)*(W-16)+8;
+      const y=H-8-(v-min)/rg*(H-16); i?c.lineTo(x,y):c.moveTo(x,y);});
+    c.stroke();
+  }
+}
+
 // ---------- 質感升級：Canvas 場景 / 荷官手 / 動畫節奏 / 鏡頭 ----------
 let animMode=localStorage.getItem('bj-anim')||'full';
 function setAnimMode(v){animMode=v;localStorage.setItem('bj-anim',v);
@@ -736,11 +1198,12 @@ function chipStack(c,x,y,color,n,r){
     c.beginPath();c.ellipse(x,yy,r*.55,r*.2,0,0,7);c.fillStyle='rgba(255,255,255,.18)';c.fill();}
 }
 function buildScene(){
+  if(!sctx)return;
   const {w,h}=stageSize(); if(w<50||h<50)return;
   sceneW=w;sceneH=h;sceneDpr=Math.min(animMode==='full'?1.5:1,window.devicePixelRatio||1);
   scene.width=w*sceneDpr;scene.height=h*sceneDpr;
   prerender=document.createElement('canvas');prerender.width=w*sceneDpr;prerender.height=h*sceneDpr;
-  const c=prerender.getContext('2d');c.scale(sceneDpr,sceneDpr);
+  const c=prerender.getContext('2d');if(!c)return;c.scale(sceneDpr,sceneDpr);
   // 背景
   let g=c.createRadialGradient(w/2,-h*.2,50,w/2,h*.5,w*.9);
   g.addColorStop(0,'#0d4a32');g.addColorStop(.55,'#063626');g.addColorStop(1,'#02120c');
@@ -863,6 +1326,18 @@ function drawHand(c,x,y,flip,pose,alpha,scale){
   const th=pose==='pinch'?[-13,8,-22,26,-8,42]:pose==='point'?[-13,8,-24,20,-20,32]:[-13,8,-24,24,-16,38];
   c.beginPath();c.moveTo(th[0],th[1]);c.quadraticCurveTo(th[2],th[3],th[4],th[5]);
   c.lineWidth=8.5;c.strokeStyle='#dfa67c';c.stroke();
+  // 指節紋與掌紋（精細度）
+  c.strokeStyle='rgba(140,85,50,.55)';c.lineWidth=1.1;
+  fingers.forEach(f=>{for(const t of [.38,.68]){
+    const x=f[0]+(f[4]-f[0])*t, y=f[1]+(f[5]-f[1])*t;
+    c.beginPath();c.moveTo(x-3.4,y);c.quadraticCurveTo(x,y+1.6,x+3.4,y);c.stroke();}});
+  c.strokeStyle='rgba(150,95,55,.4)';
+  c.beginPath();c.moveTo(-9,2);c.quadraticCurveTo(2,8,13,2);c.stroke();
+  c.beginPath();c.moveTo(-8,14);c.quadraticCurveTo(3,19,12,13);c.stroke();
+  // 手背高光
+  const hg=c.createRadialGradient(0,-6,2,0,-6,26);
+  hg.addColorStop(0,'rgba(255,230,205,.35)');hg.addColorStop(1,'rgba(255,230,205,0)');
+  c.fillStyle=hg;c.beginPath();c.ellipse(0,-2,15,24,0,0,7);c.fill();
   // 指甲微光
   c.fillStyle='rgba(255,235,220,.75)';
   fingers.forEach(f=>{c.beginPath();c.ellipse(f[4],f[5],2.4,3.2,0,0,7);c.fill();});
