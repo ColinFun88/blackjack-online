@@ -350,6 +350,100 @@ html,body{background:#04070f}
 #orientHint{position:absolute;left:50%;top:4px;transform:translateX(-50%);z-index:28;display:none;
  padding:4px 12px;border-radius:999px;background:rgba(5,12,24,.88);border:1px solid rgba(232,201,106,.6);
  color:#ffe9a8;font-size:11.5px;font-weight:700;pointer-events:none;white-space:nowrap}
+/* ===== v3 密度重做：對齊空間版比例（元素小而疏、留白呼吸） ===== */
+#topbar{width:58px;padding:5px 4px;gap:4px}
+#bottom{width:62px;padding:6px 5px;gap:4px}
+#stage.compact #topbar{width:56px}#stage.compact #bottom{width:60px}
+.chip{width:31px;height:31px;font-size:9.5px;border-width:2.5px}
+#stage.compact .chip{width:31px;height:31px;font-size:9.5px}
+#chipRow{gap:3px}
+#actRow{gap:4px}
+#actRow .act{padding:6px 2px;font-size:11.5px;border-radius:8px}
+#stage.compact #actRow .act{padding:6px 2px;font-size:11.5px}
+.tbtn{padding:3px 2px;font-size:10.5px}
+#stage.compact .tbtn{padding:3px 2px;font-size:10.5px}
+#balanceBtn{font-size:11.5px;padding:5px 2px}
+#plaque{font-size:9px;padding:4px 5px;line-height:1.4}
+#status{font-size:9.5px;padding:4px 5px;line-height:1.3}
+.seat{width:118px}
+.seat.pos0{left:16.5%;top:55%}.seat.pos1{left:31.5%;top:65%}
+.seat.pos2{left:68.5%;top:65%}.seat.pos3{left:83.5%;top:55%}
+.seat .plate{max-width:112px;padding:2px 8px}
+.seat .nm{font-size:10.5px}.seat .meta{font-size:9px}.seat .bal{font-size:10.5px;margin-left:4px}
+.seat .handrow{min-height:40px;margin-top:2px}
+.seat .card.small{margin-left:-8px}
+.card.small{width:27px;height:38px;font-size:11.5px}.card.small .suit{font-size:10px}
+#stage.compact .card.small{width:27px;height:38px;font-size:11.5px}
+.pts{font-size:10px;padding:0 7px}
+.result{font-size:10.5px;padding:0 7px}
+.betline{font-size:9.5px;padding:1px 7px;max-width:126px;margin-top:2px}
+.seat .waiting{font-size:9.5px;padding:1px 7px;margin-top:5px}
+#dealerZone{top:30px}
+#dealerCards{min-height:52px;gap:4px}
+.card{width:37px;height:52px;font-size:15px}
+#stage.compact .card{width:37px;height:52px;font-size:15px}
+.card.big{width:44px;height:62px;font-size:17px}
+#stage.compact .card.big{width:44px;height:62px;font-size:17px}
+#dealerZone .lbl{font-size:10px;padding:2px 8px;top:12px}
+#betZones{width:min(430px,58%);gap:6px;bottom:4px}
+.zone{background:rgba(8,30,58,.34);border-width:1.2px}
+.zone.main{background:rgba(90,16,30,.38)}
+.zone.round{width:58px;height:58px;padding:5px 2px}
+.zone.pair{min-width:94px;padding:7px 6px;border-radius:10px}
+.zone.diamond{width:74px;height:58px;padding:8px 4px}
+.zone.main{flex-basis:118px;min-width:108px;padding:4px 8px}
+#stage.compact .zone.round{width:58px;height:58px}
+#stage.compact .zone.pair{min-width:94px;padding:7px 6px}
+#stage.compact .zone.diamond{width:74px;height:58px}
+#stage.compact .zone.main{min-width:108px;flex-basis:118px}
+.zone .zn{font-size:12.5px}.zone .zo{font-size:8.5px}.zone .za{font-size:11.5px;min-height:13px}
+#followRow{top:142px;max-width:46%;gap:4px}
+#stage.compact #followRow{top:142px}
+.fbtn{padding:2px 8px;font-size:10px;background:rgba(8,30,58,.5);border-color:rgba(159,216,255,.5)}
+#shoeBar{left:68px;top:5px;width:94px;font-size:9px;padding:3px 7px;line-height:1.3;border-radius:9px}
+#stage.compact #shoeBar{left:66px;width:94px}
+#shoeBar .track{height:5px;margin-top:2px}
+#myZone{bottom:2px;width:min(480px,58%)}
+#myInfo{font-size:11px;padding:1px 10px}
+#toast{right:62px;bottom:8px;font-size:11px;max-width:220px}
+#cutPill{top:28px;font-size:11.5px;padding:3px 12px}
+#banner .bt{font-size:36px}
+/* v3b 迭代二 */
+.zone{height:54px;overflow:hidden;line-height:1.12;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.zone.round{width:56px;height:56px}
+.zone.pair{width:92px;min-width:92px;height:54px}
+.zone.diamond{width:72px;height:54px}
+.zone.main{width:112px;min-width:112px;flex-basis:112px;height:38px;border-radius:999px}
+#stage.compact .zone.round{width:56px;height:56px}
+#stage.compact .zone.pair{width:92px;min-width:92px}
+#stage.compact .zone.diamond{width:72px;height:54px}
+#stage.compact .zone.main{width:112px;min-width:112px;flex-basis:112px}
+.zone .zn{font-size:12px}.zone .zo{font-size:8px}.zone .za{font-size:11px;min-height:12px}
+#betZones{width:400px;max-width:58%}
+#followRow{top:136px;flex-wrap:nowrap;max-width:none;gap:4px}
+#stage.compact #followRow{top:136px}
+.fbtn{padding:2px 7px;font-size:9.5px;white-space:nowrap;line-height:1.3}
+.seat .handrow{min-height:0}
+.seat .plate{max-width:104px}
+#myInfo{max-width:92%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* v3c 迭代三：compact 覆寫修正 */
+#stage.compact #followRow{bottom:auto;top:136px;height:auto}
+#stage.compact .zone{min-width:0;padding:4px 2px}
+#stage.compact .zone.round{width:56px;height:56px}
+#stage.compact .zone.pair{width:92px;min-width:92px;height:54px}
+#stage.compact .zone.diamond{width:72px;height:54px}
+#stage.compact .zone.main{width:112px;min-width:112px;height:38px}
+#stage.compact .seat{width:118px;padding:0}
+#stage.compact .seat .handrow{min-height:0}
+#stage.compact #betZones{bottom:4px}
+#stage.compact #myZone{bottom:2px}
+/* v3d 迭代四 */
+.seat.pos0{left:15.5%;top:54%}.seat.pos1{left:29.5%;top:63%}
+.seat.pos2{left:70.5%;top:63%}.seat.pos3{left:84.5%;top:54%}
+#actRow .note{display:none}
+#balanceBtn{font-size:10.5px;line-height:1.25;white-space:normal}
+#shoeBar{width:104px}
+#stage.compact #shoeBar{width:104px}
 </style></head><body>
 <div id="stage">
 <div id="tableArc"></div>
@@ -624,7 +718,7 @@ function render(){
   else if(S.phase==='shuffling') status='洗牌中…新靴即將開始';
   else if(S.phase==='feeding') status='棄牌回收中…';
   $('status').textContent=status;
-  $('balanceBtn').textContent='餘額 '+fmt(displayBal==null?m.balance:displayBal);
+  $('balanceBtn').innerHTML='餘額<br>'+fmt(displayBal==null?m.balance:displayBal);
   $('soundBtn').textContent=soundOn?'音效開':'靜音';
   // 莊家
   $('dealerCards').innerHTML=S.dealer.map((c,ci)=>cardHTML(c,'','d'+ci)).join('')||'<div class="note">等待發牌</div>';
@@ -640,7 +734,7 @@ function render(){
   const seatHTML=({p},idx)=>{
     const turn=S.phase==='playing'&&S.players[S.turnSeat]&&S.players[S.turnSeat].id===p.id;
     const pos=ordered.length<=2?(idx===0?1:2):idx;
-    const meta=p.isAI?(p.tag+' · '+p.moodLabel+(p.resting?' · 休息':p.streak?' · '+(p.streak>0?'連贏':'連輸')+Math.abs(p.streak):''))
+    const meta=p.isAI?(p.tag+(p.resting?'·休息':p.moodLabel&&p.moodLabel!=='冷靜'?'·'+p.moodLabel:''))
       :(p.online?'真人':'斷線中');
     return '<div class="seat pos'+pos+(turn?' turn':'')+(p.online?'':' off')+'" data-seat="'+p.id+'">'
       +'<div class="plate"><span class="nm">'+(p.isHost?'👑 ':'')+escapeHtml(p.name.replace('（電腦）',''))
@@ -672,7 +766,7 @@ function render(){
     $('myHands').innerHTML=m.hands.length?m.hands.map((h,hi)=>handHTML(h,'big',myTurn&&hi===S.turnHand,m.id,hi)).join('')
       :'<div class="note">本局未下注，觀戰中</div>';
     $('myInfo').innerHTML=escapeHtml(m.name)+' · 餘額 <span class="bal">'+fmt(m.balance)+'</span>'
-      +(betLine(m)?' · '+betLine(m):'');
+      +(m.bets.main?' · 主注 '+fmt(m.bets.main):'');
   }
   if(m.lastBets) localStorage.setItem('bj-lastbets',JSON.stringify(m.lastBets));
   renderBottom(m);
@@ -1260,7 +1354,7 @@ function renderShoeInfo(){
     const left=S.shoeLeft||0, pct=Math.round(left/total*100);
     const decksLeft=Math.max(.5,left/52);
     const tc=(S.runningCount||0)/decksLeft;
-    bar.innerHTML='牌靴剩 '+left+' 張（'+pct+'%）· 真實計數 '+(tc>=0?'+':'')+tc.toFixed(1)
+    bar.innerHTML='牌靴 '+left+'張 '+pct+'% · 計數 '+(tc>=0?'+':'')+tc.toFixed(1)
       +'<div class="track"><div class="fill" style="width:'+pct+'%"></div></div>';
     bar.classList.toggle('warn',left<=(S.cutAt||78)+26);
   }
@@ -1526,11 +1620,17 @@ function drawHand(c,x,y,flip,pose,alpha,scale){
     push:[[-11,24,-13,44,-9,52],[-4,29,-5,52,-1,58],[4,30,5,52,9,56],[12,26,15,44,19,50]]
   }[pose]||[];
   c.lineCap='round';
-  fingers.forEach((f,i)=>{c.beginPath();c.moveTo(f[0],f[1]);
-    c.quadraticCurveTo(f[2],f[3],f[4],f[5]);
-    c.lineWidth=i===1?8.5:7.5;c.strokeStyle='#e0a87e';c.stroke();
-    c.lineWidth=2;c.strokeStyle='rgba(255,220,190,.5)';
-    c.beginPath();c.moveTo(f[0]-1.5,f[1]);c.quadraticCurveTo(f[2]-1.5,f[3],f[4]-1.5,f[5]);c.stroke();});
+  fingers.forEach((f,i)=>{
+    const fg=c.createLinearGradient(f[0]-4,f[1],f[0]+5,f[1]);
+    fg.addColorStop(0,'#b87a52');fg.addColorStop(.45,'#eec39e');fg.addColorStop(1,'#c98d64');
+    // 兩段漸細：指根粗、指尖細，減少卡通感
+    const mx=(f[0]+2*f[2]+f[4])/4,my=(f[1]+2*f[3]+f[5])/4;
+    c.beginPath();c.moveTo(f[0],f[1]);c.quadraticCurveTo(f[2],f[3],mx,my);
+    c.lineWidth=i===1?8.2:7.2;c.strokeStyle=fg;c.stroke();
+    c.beginPath();c.moveTo(mx,my);c.quadraticCurveTo((mx+f[4])/2,(my+f[5])/2,f[4],f[5]);
+    c.lineWidth=i===1?6.2:5.4;c.strokeStyle=fg;c.stroke();
+    c.lineWidth=1.6;c.strokeStyle='rgba(255,228,200,.45)';
+    c.beginPath();c.moveTo(f[0]-1.6,f[1]);c.quadraticCurveTo(f[2]-1.6,f[3],f[4]-1.2,f[5]-1);c.stroke();});
   // 拇指
   const th=pose==='pinch'?[-13,8,-22,26,-8,42]:pose==='point'?[-13,8,-24,20,-20,32]:[-13,8,-24,24,-16,38];
   c.beginPath();c.moveTo(th[0],th[1]);c.quadraticCurveTo(th[2],th[3],th[4],th[5]);
@@ -1548,7 +1648,7 @@ function drawHand(c,x,y,flip,pose,alpha,scale){
   hg.addColorStop(0,'rgba(255,230,205,.35)');hg.addColorStop(1,'rgba(255,230,205,0)');
   c.fillStyle=hg;c.beginPath();c.ellipse(0,-2,15,24,0,0,7);c.fill();
   // 指甲微光
-  c.fillStyle='rgba(255,235,220,.75)';
+  c.fillStyle='rgba(248,224,205,.55)';
   fingers.forEach(f=>{c.beginPath();c.ellipse(f[4],f[5],2.4,3.2,0,0,7);c.fill();});
   c.restore();
 }
@@ -1789,7 +1889,7 @@ function sceneLoop(now){
   if(balAnim){
     const t=Math.min(1,(now-balAnim.t0)/balAnim.dur);
     displayBal=balAnim.from+(balAnim.to-balAnim.from)*easeOut(t);
-    const bb=$('balanceBtn');if(bb)bb.textContent='餘額 '+fmt(displayBal);
+    const bb=$('balanceBtn');if(bb)bb.innerHTML='餘額<br>'+fmt(displayBal);
     if(t>=1){displayBal=balAnim.to;balAnim=null;}
   }
 }
