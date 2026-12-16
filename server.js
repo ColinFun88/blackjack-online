@@ -6,7 +6,9 @@ const path = require('path');
 const crypto = require('crypto');
 
 const PORT = process.env.PORT || 3000;
-const BET_MS = 20000, INS_MS = 15000, SETTLE_MS = 9000;
+const BET_MS = 20000, INS_MS = 15000, SETTLE_MS = 9000, SHUFFLE_MS = 3400, FEED_MS = 2200;
+const CUT_AT = 78; // 6 副牌剩約 25% 切牌
+const GOALS = ['personal','team','survival','conserve','chase','protect','training','research'];
 const rooms = new Map();
 const uid = () => crypto.randomBytes(8).toString('hex');
 const now = () => Date.now();
@@ -79,15 +81,21 @@ function makeAI(i){
   const p = PERSONAS[i % 4];
   return {id:uid(), token:null, name:p.name, persona:p.key, tag:p.tag, balance:10000,
     bets:emptyBets(), ready:true, isAI:true, lastSeen:now(), hands:[], insurance:0, evenMoney:false,
-    mood:0, streak:0, lastNet:0, decisions:[]};
+    mood:0, moodLevel:0, streak:0, lastNet:0, decisions:[], resting:false, lockProfit:0};
 }
 function emptyBets(){ return {main:0, pair:0, plus13:0, minus13:0, p213:0, follow:{}}; }
 const betTotal = p => p.bets.main+p.bets.pair+p.bets.plus13+p.bets.minus13+p.bets.p213
   + Object.values(p.bets.follow||{}).reduce((a,b)=>a+b,0);
-const moodLabel = m => m>=2?'上頭':m===1?'順風':m<=-2?'低潮':m===-1?'懊惱':'冷靜';
+const moodLabel = m => m>=1?'上頭':m<=-2?'低潮':m===-1?'懊惱':'冷靜';
+const hilo = c => (c.r>=2&&c.r<=6)?1:(c.r===1||c.r>=10)?-1:0;
 
 function aiPlaceBets(room, ai){
-  ai.bets = emptyBets(); ai.ready = true;
+  ai.bets = emptyBets(); ai.ready = true; ai.resting = false;
+  // 見好就收 / 低潮休息一局（個性化）
+  const restP = ai.persona==='xiaolin'&&ai.streak>=3 ? .35
+    : ai.persona==='mia'&&ai.mood<=-2 ? .3
+    : ai.persona==='azhe'&&ai.streak<=-3 ? .25 : 0;
+  if(room.settings.coop!=='obey' && Math.random()<restP){ ai.resting=true; return; }
   if(ai.balance < 200) ai.balance += 10000;
   let main = 100;
   const goal = room.settings.goal, coop = room.settings.coop;
@@ -102,6 +110,7 @@ function aiPlaceBets(room, ai){
   } else if(ai.persona==='mia'){ main = ai.mood>=1?188:88; }
   if(conserve && coop!=='autonomous') main=Math.min(main, coop==='obey'?150:300);
   if(goal==='chase' && coop!=='autonomous') main=Math.round(main*1.5);
+  if((goal==='training'||goal==='research') && coop!=='autonomous') main=Math.min(main,200);
   if(coop==='obey') main=Math.min(main,300);
   main=Math.max(room.settings.minBet, Math.min(main, room.settings.maxBet, ai.balance));
   ai.bets.main = main;
@@ -130,25 +139,38 @@ function aiDecide(room, ai, hand){
   if(ai.mood<=-2 && ai.persona==='datong') devP+=0.12;
   if(ai.mood>=2 && ai.persona==='mia') devP+=0.08;
   if(coop==='majority') devP*=0.5;
+  let reason='基本策略';
   if(Math.random()<devP){
-    const {total}=handVal(hand.cards);
+    const {total}=handVal(hand.cards); const before=act;
     if(act==='S' && total<=18) act='H';
     else if(act==='H' && total>=14) act='S';
     else if(act==='R') act='H';
-  }
-  return act;
+    if(act!==before) reason = ai.mood<=-1?'情緒（'+moodLabel(ai.mood)+'）'
+      : ai.persona==='mia'?'個性（迷信感覺）':ai.persona==='datong'?'個性（追輸）':'個性（氣勢）';
+  } else if(coop==='obey') reason='配合團隊目標';
+  else if(coop==='majority' && devP>0) reason='多數配合團隊目標';
+  return {act, reason};
+}
+function aiDelay(room,p){
+  if(!p||!p.isAI) return 800+Math.random()*800;
+  const base={azhe:650,xiaolin:1100,datong:700,mia:950}[p.persona]||900;
+  const moodF=p.mood>=1?.7:p.mood<=-2?1.35:1;
+  return base*moodF+Math.random()*500;
 }
 const committed = p => p.hands.reduce((a,h)=>a+h.bet,0) + p.insurance;
 
 // ---------- 房間 ----------
 function createRoom(hostName){
   const host={id:uid(), token:uid(), name:hostName||'房主', balance:10000, bets:emptyBets(),
-    ready:false, isAI:false, lastSeen:now(), hands:[], insurance:0, evenMoney:false, mood:0, streak:0, lastNet:0, decisions:[]};
+    ready:false, isAI:false, lastSeen:now(), hands:[], insurance:0, evenMoney:false, mood:0, moodLevel:0, streak:0, lastNet:0, decisions:[], resting:false};
   const room={code:roomCode(), hostId:host.id, players:[host], phase:'betting', shoe:newShoe(),
+    discard:[], buffer:[], burn:null, cutAnnounced:false, lastHand:false, pendingEvent:null,
+    eventSeq:0, event:null, runningCount:0, seen:0, peeked:false,
     round:0, chat:[], history:[], dealer:[], turnSeat:-1, turnHand:0, turnDeadline:null,
     deadline:null, nextAt:null, aiAt:0, paused:false, created:now(), review:null, goalLocked:null,
     settings:{tableType:'shoe', hitSoft17:false, minBet:10, maxBet:5000, actionSec:30,
-      allowTopup:true, aiFill:true, goal:'team', coop:'majority', teaching:false}};
+      allowTopup:true, aiFill:true, goal:'team', coop:'majority', teaching:false,
+      csmFeed:26, selectiveHypothesis:false}};
   rooms.set(room.code, room); syncAI(room); newHand(room);
   return {room, host};
 }
@@ -164,14 +186,42 @@ function syncAI(room){
   }
   while(ais.length>want){ const ai=ais.pop(); room.players=room.players.filter(p=>p!==ai); }
 }
+function markSeen(room,c){ if(c&&!c._seen){ c._seen=true; room.runningCount+=hilo(c); room.seen++; } }
 function draw(room){
-  if(room.shoe.length<10) room.shoe=newShoe();
-  return room.shoe.pop();
+  if(room.shoe.length===0){ // 緊急：回收棄牌+緩衝（正常流程切牌會先觸發洗牌）
+    room.shoe=[...room.discard,...room.buffer]; room.discard=[]; room.buffer=[];
+    for(let i=room.shoe.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[room.shoe[i],room.shoe[j]]=[room.shoe[j],room.shoe[i]];}
+    room.shoe.forEach(c=>delete c._seen);
+  }
+  const c=room.shoe.pop();
+  if(room.settings.tableType==='shoe' && room.shoe.length<=CUT_AT && !room.cutAnnounced){
+    room.cutAnnounced=true; room.lastHand=true;
+  }
+  return c;
+}
+function collectCards(room){
+  for(const p of room.players) for(const h of p.hands) room.discard.push(...h.cards);
+  room.discard.push(...room.dealer);
+}
+function doShuffle(room){
+  room.shoe=newShoe(); room.discard=[]; room.buffer=[];
+  room.burn=room.shoe.pop(); // 燒牌一張（不揭露）
+  room.cutAnnounced=false; room.lastHand=false;
+  room.runningCount=0; room.seen=0;
+  room.event={id:++room.eventSeq,type:'shuffled',at:now()};
+}
+function doFeed(room){
+  const n=room.discard.length;
+  room.buffer.push(...room.discard); room.discard=[];
+  // 緩衝：超過 16 張的舊牌才逐漸回到可抽池（洗入鞋中段）
+  while(room.buffer.length>16){
+    const c=room.buffer.shift(); delete c._seen;
+    room.shoe.splice(Math.floor(Math.random()*Math.max(1,room.shoe.length-10)),0,c);
+  }
+  room.event={id:++room.eventSeq,type:'fed',count:n,at:now()};
 }
 function newHand(room){
-  if(room.settings.tableType==='csm') room.shoe=newShoe(); // CSM 簡化：每局回收重洗
-  else if(room.shoe.length<60) room.shoe=newShoe();
-  room.phase='betting'; room.dealer=[]; room.deadline=null; room.turnSeat=-1; room.review=null; room.goalLocked=null;
+  room.phase='betting'; room.dealer=[]; room.deadline=null; room.turnSeat=-1; room.review=null; room.goalLocked=null; room.peeked=false;
   for(const p of room.players){
     p.hands=[]; p.insurance=0; p.evenMoney=false; p.decisions=[];
     p.bets=emptyBets(); p.ready=p.isAI;
@@ -185,14 +235,14 @@ function startDeal(room){
   const active=room.players.filter(p=>p.bets.main>0);
   for(const p of room.players) p.hands = p.bets.main>0
     ? [{cards:[], bet:p.bets.main, doubled:false, split:false, fromAces:false, done:false, result:null, net:0}] : [];
-  for(const p of active) p.hands[0].cards.push(draw(room));
-  room.dealer=[draw(room)];
-  for(const p of active) p.hands[0].cards.push(draw(room));
-  room.dealer.push(draw(room)); // 暗牌
+  for(const p of active){ const c=draw(room); p.hands[0].cards.push(c); markSeen(room,c); }
+  room.dealer=[draw(room)]; markSeen(room,room.dealer[0]);
+  for(const p of active){ const c=draw(room); p.hands[0].cards.push(c); markSeen(room,c); }
+  room.dealer.push(draw(room)); // 暗牌（未見）
   const up=room.dealer[0];
   if(up.r===1){ room.phase='insurance'; room.deadline=now()+INS_MS; aiInsurance(room); }
   else if(val(up)===10 && handVal(room.dealer).bj){ revealAndSettle(room); }
-  else beginPlay(room);
+  else { if(val(up)===10) room.peeked=true; beginPlay(room); }
 }
 function aiInsurance(room){
   for(const p of room.players){
@@ -207,6 +257,7 @@ function aiInsurance(room){
 }
 function afterInsurance(room){
   if(handVal(room.dealer).bj){ revealAndSettle(room); return; }
+  room.peeked=true; // Peek 確認莊家非 BJ
   beginPlay(room);
 }
 function beginPlay(room){
@@ -225,13 +276,85 @@ function advanceTurn(room){
     if(!p.hands.length || room.turnHand>=p.hands.length){ room.turnSeat++; room.turnHand=0; continue; }
     const h=p.hands[room.turnHand];
     if(handFinished(h)){ h.done=true; room.turnHand++; continue; }
-    if(h.cards.length===1){ h.cards.push(draw(room)); if(h.fromAces){ h.done=true; room.turnHand++; continue; } }
+    if(h.cards.length===1){ const c=draw(room); h.cards.push(c); markSeen(room,c); if(h.fromAces){ h.done=true; room.turnHand++; continue; } }
     break;
   }
   room.turnDeadline=now()+room.settings.actionSec*1000;
-  room.aiAt=now()+900+Math.random()*900;
+  room.aiAt=now()+aiDelay(room,currentPlayer(room));
 }
-function applyAction(room, p, act){
+// ---- 決策 EV（未知池遞迴；分牌為近似）----
+function countsOf(cards){ const c=Array(10).fill(0);
+  for(const card of cards) c[card.r===1?0:Math.min(card.r,10)-1]++; return c; }
+function dealerDistEV(counts, upVal, h17){
+  // 未知池比例遞迴（抽牌機率固定為未知池組成，近精確且快速）
+  const N=counts.reduce((a,b)=>a+b,0)||1;
+  const probs=counts.map(c=>c/N);
+  const memo={};
+  function rec(tot,soft,cards){
+    const key=tot+'|'+(soft?1:0)+'|'+cards;
+    if(memo[key]) return memo[key];
+    const out={}; const add=(k,v)=>out[k]=(out[k]||0)+v;
+    if(cards===2&&tot===21){add('bj',1);memo[key]=out;return out;}
+    if(tot>21){add('bust',1);memo[key]=out;return out;}
+    if(tot>=17&&!(tot===17&&soft&&h17)){add(tot,1);memo[key]=out;return out;}
+    for(let i=0;i<10;i++){ if(!probs[i])continue;
+      const v=i===0?11:i+1; let nt=tot+v, ns=soft||i===0;
+      if(nt>21&&ns){nt-=10;ns=false;}
+      const sub=rec(nt,ns,cards+1); for(const k in sub)add(k,probs[i]*sub[k]); }
+    memo[key]=out; return out;
+  }
+  return rec(upVal,upVal===11,1);
+}
+function standEVOf(dist,myTotal,myBj){ let ev=0;
+  for(const k in dist){ const p=dist[k];
+    if(myBj) ev+=p*(k==='bj'?0:1.5);
+    else if(k==='bj') ev-=p; else if(k==='bust') ev+=p;
+    else ev+=p*(myTotal>+k?1:myTotal<+k?-1:0); }
+  return ev; }
+function decisionEVs(room,cards){
+  const up=room.dealer[0], upVal=val(up), h17=room.settings.hitSoft17;
+  let counts=countsOf(room.shoe);
+  if(room.dealer.length>=2){ const hc=countsOf([room.dealer[1]]); counts=counts.map((v,i)=>v+hc[i]); }
+  if(room.peeked){ // 條件化：暗牌不是補成 BJ 的牌
+    const need=upVal===11?9:0; if(counts[need]>0)counts[need]--;
+  }
+  const dist=dealerDistEV(counts,upVal,h17);
+  const hv=handVal(cards);
+  const distAfter=i=>{const nc=counts.slice();nc[i]--;return dealerDistEV(nc,upVal,h17);};
+  const probs=counts.map(c=>c/(counts.reduce((a,b)=>a+b,0)||1));
+  const hitMemo={};
+  function hitEV(cnts,tot,soft){
+    const key=tot+'|'+(soft?1:0);
+    if(hitMemo[key]!=null) return hitMemo[key];
+    let ev=0;
+    for(let i=0;i<10;i++){ if(!probs[i])continue;
+      const v=i===0?11:i+1; let nt=tot+v,ns=soft||i===0;
+      if(nt>21&&ns){nt-=10;ns=false;}
+      if(nt>21)ev-=probs[i];
+      else ev+=probs[i]*Math.max(standEVOf(dist,nt,false), nt===21?-9:hitEV(cnts,nt,ns)); }
+    hitMemo[key]=ev; return ev;
+  }
+  const evs={S:standEVOf(dist,hv.total,hv.bj), H:hv.bj?-9:hitEV(counts,hv.total,hv.soft), R:-0.5};
+  if(cards.length===2){ const n=counts.reduce((a,b)=>a+b,0); let e=0;
+    for(let i=0;i<10;i++){ if(!counts[i])continue; const pr=counts[i]/n;
+      const v=i===0?11:i+1; let nt=hv.total+v,ns=hv.soft||i===0;
+      if(nt>21&&ns){nt-=10;ns=false;}
+      e+=pr*(nt>21?-2:2*standEVOf(distAfter(i),nt,false)); }
+    evs.D=e;
+    if(isPairCards(cards)){ // 分牌近似：兩手各一張起手、之後最佳行動（獨立近似）
+      const pv=val(cards[0]); const n2=counts.reduce((a,b)=>a+b,0); let pe=0;
+      for(let i=0;i<10;i++){ if(!counts[i])continue; const pr=counts[i]/n2;
+        const v=i===0?11:i+1; let nt=pv+v,ns=pv===11||i===0;
+        if(nt>21&&ns){nt-=10;ns=false;}
+        const nc=counts.slice();nc[i]--;
+        pe+=pr*(pv===11?standEVOf(dealerDistEV(nc,upVal,h17),nt,false)
+          :Math.max(standEVOf(dealerDistEV(nc,upVal,h17),nt,false),hitEV(nc,nt,ns))); }
+      evs.P=2*pe;
+    }
+  }
+  return evs;
+}
+function applyAction(room, p, act, reason){
   const h=p.hands[room.turnHand]; if(!h) return '沒有進行中的手牌';
   const up=room.dealer[0];
   const canD=h.cards.length===2 && !h.fromAces && p.balance>=committed(p)+h.bet;
@@ -243,22 +366,29 @@ function applyAction(room, p, act){
   if(code==='D'&&!canD) return '不能加倍（餘額不足或已要牌）';
   if(code==='P'&&!canP) return '不能分牌';
   if(code==='R'&&!canR) return '不能投降';
-  p.decisions.push({cards:h.cards.map(c=>({...c})), up:{...up}, action:code, basic, deviated:code!==basic});
-  if(code==='H'){ h.cards.push(draw(room)); }
+  let evs={}; try{ evs=decisionEVs(room,h.cards); }catch(e){}
+  const legal=['H','S',canD?'D':null,canP?'P':null,canR?'R':null].filter(Boolean);
+  const bestEV=Math.max(...legal.map(k=>evs[k]!=null?evs[k]:-9));
+  const chosenEV=evs[code]!=null?evs[code]:null;
+  p.decisions.push({cards:h.cards.map(c=>({r:c.r,s:c.s})), up:{r:up.r,s:up.s}, action:code, basic,
+    deviated:code!==basic, bet:h.bet, evChosen:chosenEV==null?null:r2(chosenEV*1000)/1000,
+    evBest:r2(bestEV*1000)/1000, evLoss:chosenEV==null?null:r2(Math.max(0,bestEV-chosenEV)*1000)/1000,
+    reason:reason||(p.isAI?'基本策略':'玩家選擇')});
+  if(code==='H'){ const c=draw(room); h.cards.push(c); markSeen(room,c); }
   else if(code==='S'){ h.done=true; }
-  else if(code==='D'){ h.bet*=2; h.doubled=true; h.cards.push(draw(room)); h.done=true; }
+  else if(code==='D'){ h.bet*=2; h.doubled=true; const c=draw(room); h.cards.push(c); markSeen(room,c); h.done=true; }
   else if(code==='R'){ h.surrendered=true; h.done=true; }
   else if(code==='P'){
     const aces=h.cards[0].r===1;
     const nh={cards:[h.cards.pop()], bet:h.bet, doubled:false, split:true, fromAces:aces, done:false, result:null, net:0};
     h.split=true; h.fromAces=aces;
     p.hands.splice(room.turnHand+1,0,nh);
-    h.cards.push(draw(room));
+    const c=draw(room); h.cards.push(c); markSeen(room,c);
     if(aces){ h.done=true; }
   }
   if(handFinished(h)) h.done=true;
   if(h.done){ room.turnHand++; advanceTurn(room); }
-  else { room.turnDeadline=now()+room.settings.actionSec*1000; room.aiAt=now()+800+Math.random()*800; }
+  else { room.turnDeadline=now()+room.settings.actionSec*1000; room.aiAt=now()+aiDelay(room,p); }
   return null;
 }
 function dealerPlay(room){
@@ -267,7 +397,7 @@ function dealerPlay(room){
   if(anyAlive){
     while(true){
       const v=handVal(room.dealer);
-      if(v.total<17 || (v.total===17&&v.soft&&room.settings.hitSoft17)) room.dealer.push(draw(room));
+      if(v.total<17 || (v.total===17&&v.soft&&room.settings.hitSoft17)){ const c=draw(room); room.dealer.push(c); markSeen(room,c); }
       else break;
     }
   }
@@ -298,6 +428,7 @@ function sideProfit(p, dealerUp){
   return {net:r2(net), rows};
 }
 function settle(room){
+  room.dealer.forEach(c=>markSeen(room,c));
   const dv=handVal(room.dealer);
   const review={round:room.round+1, dealer:room.dealer.map(c=>({...c})), dealerTotal:dv.total,
     dealerBj:dv.bj, goal:room.goalLocked, players:[], teamNet:0};
@@ -334,17 +465,30 @@ function settle(room){
       rows.push({zone:'follow',target:t?t.name:'隊友',amt,mult:r2(roi),profit});
     }
     net=r2(net);
+    const expected=r2(p.decisions.reduce((a,d)=>a+(d.evChosen!=null?d.evChosen*d.bet:0),0));
+    p._expected=expected;
     p.balance=r2(p.balance+net); p.lastNet=net;
     if(p.hands.length){
       if(net>0){ p.streak=p.streak>0?p.streak+1:1; } else if(net<0){ p.streak=p.streak<0?p.streak-1:-1; }
-      p.mood=Math.max(-2,Math.min(2, p.streak>=3?2:p.streak>=1?1:p.streak<=-3?-2:p.streak<=-1?-1:0));
+      p.mood=p.streak>=2?2:p.streak===1?1:p.streak<=-3?-2:p.streak<=-1?-1:0;
+      p.moodLevel=Math.abs(p.mood);
     }
     review.teamNet=r2(review.teamNet+net);
     review.players.push({id:p.id,name:p.name,isAI:p.isAI,net,balance:p.balance,
+      expected:p._expected||0, luck:r2(net-(p._expected||0)),
+      moodLabel:moodLabel(p.mood), resting:!!p.resting,
       hands:p.hands.map(h=>({cards:h.cards,total:handVal(h.cards).total,bet:h.bet,result:h.result,net:h.net})),
       rows, decisions:p.decisions});
   }
   room.round++; room.review=review;
+  collectCards(room);
+  // 下一局前事件：牌靴切牌洗牌 / CSM 餵機
+  if(room.settings.tableType==='shoe' && (room.cutAnnounced||room.shoe.length<=CUT_AT))
+    room.pendingEvent='shuffle';
+  else if(room.settings.tableType==='csm'){
+    const th=room.settings.csmFeed;
+    if(th===0 ? room.discard.length>0 : room.discard.length>=th) room.pendingEvent='feed';
+  }
   room.history.push({round:room.round, teamNet:review.teamNet, dealerTotal:dv.total});
   if(room.history.length>100) room.history.shift();
   room.phase='settled'; room.nextAt=now()+SETTLE_MS; room.deadline=null;
@@ -365,18 +509,31 @@ function tick(room){
     if(p.isAI || offline){
       if(t>=room.aiAt){
         const h=p.hands[room.turnHand];
-        const act=p.isAI?aiDecide(room,p,h)
-          :basicAction(h.cards,room.dealer[0],h.cards.length===2&&p.balance>=committed(p)+h.bet,
+        const dec=p.isAI?aiDecide(room,p,h)
+          :{act:basicAction(h.cards,room.dealer[0],h.cards.length===2&&p.balance>=committed(p)+h.bet,
               isPairCards(h.cards)&&p.hands.length<4&&p.balance>=committed(p)+h.bet,
-              h.cards.length===2&&p.hands.length===1,room.settings.hitSoft17);
-        applyAction(room,p,{H:'hit',S:'stand',D:'double',P:'split',R:'surrender'}[act]);
+              h.cards.length===2&&p.hands.length===1,room.settings.hitSoft17),reason:'斷線暫代基本策略'};
+        applyAction(room,p,{H:'hit',S:'stand',D:'double',P:'split',R:'surrender'}[dec.act],dec.reason);
       }
     } else if(room.turnDeadline && t>=room.turnDeadline){
       applyAction(room,p,'stand'); // 逾時自動停牌
     }
   } else if(room.phase==='settled' && room.nextAt && t>=room.nextAt){
-    syncAI(room); newHand(room);
+    advanceAfterSettle(room);
+  } else if((room.phase==='shuffling'||room.phase==='feeding') && room.nextAt && t>=room.nextAt){
+    finishEvent(room);
   }
+}
+function advanceAfterSettle(room){
+  if(room.pendingEvent==='shuffle'){ room.phase='shuffling'; room.nextAt=now()+SHUFFLE_MS; }
+  else if(room.pendingEvent==='feed'){ room.phase='feeding'; room.nextAt=now()+FEED_MS; }
+  else { syncAI(room); newHand(room); }
+}
+function finishEvent(room){
+  if(room.phase==='shuffling') doShuffle(room);
+  else if(room.phase==='feeding') doFeed(room);
+  room.pendingEvent=null; room.nextAt=null;
+  syncAI(room); newHand(room);
 }
 setInterval(()=>{ for(const room of rooms.values()){ try{tick(room);}catch(e){} }
   // 清理 6 小時無活動房間
@@ -403,9 +560,16 @@ function publicState(room, me){
     dealer:room.dealer.map((c,i)=> (i===1&&hideHole)?null:c),
     dealerTotal:hideHole?val(room.dealer[0]):(room.dealer.length?handVal(room.dealer).total:null),
     unknownCounts:unknownCounts(room), shoeLeft:room.shoe.length,
+    unknownRankCounts:(()=>{const c=Array(13).fill(0);for(const card of room.shoe)c[card.r-1]++;
+      if((room.phase==='insurance'||room.phase==='playing')&&room.dealer.length>=2)c[room.dealer[1].r-1]++;return c;})(),
+    cutAt:CUT_AT, cutAnnounced:room.cutAnnounced, lastHand:room.lastHand,
+    discardCount:room.discard.length, discardCounts:countsOf(room.discard),
+    bufferCount:room.buffer.length, burnCount:room.burn?1:0,
+    runningCount:room.runningCount, seen:room.seen, peeked:room.peeked,
+    pendingEvent:room.pendingEvent, event:room.event, nextAt:room.nextAt,
     players:room.players.map(p=>({id:p.id,name:p.name,isAI:p.isAI,persona:p.persona||null,tag:p.tag||null,
       balance:p.balance,bets:p.bets,ready:p.ready,insurance:p.insurance,evenMoney:p.evenMoney,
-      mood:p.mood,streak:p.streak,moodLabel:moodLabel(p.mood),lastNet:p.lastNet,
+      mood:p.mood,moodLevel:p.moodLevel||0,streak:p.streak,moodLabel:moodLabel(p.mood),lastNet:p.lastNet,resting:!!p.resting,
       online:p.isAI||(t-p.lastSeen<6000),isHost:p.id===room.hostId,
       hands:p.hands.map(h=>({cards:h.cards,total:handVal(h.cards).total,soft:handVal(h.cards).soft,
         bet:h.bet,doubled:!!h.doubled,split:!!h.split,done:!!h.done,result:h.result,net:h.net,
@@ -438,7 +602,7 @@ const server=http.createServer(async (req,res)=>{
         if(p){ p.lastSeen=now(); return send(res,200,{code:room.code,token:p.token,state:publicState(room,p)}); } }
       if(room.players.filter(p=>!p.isAI).length>=5) return send(res,403,{error:'房間真人已滿（5 人）'});
       const p={id:uid(),token:uid(),name:String(b.name||'玩家').slice(0,12),balance:10000,bets:emptyBets(),
-        ready:false,isAI:false,lastSeen:now(),hands:[],insurance:0,evenMoney:false,mood:0,streak:0,lastNet:0,decisions:[]};
+        ready:false,isAI:false,lastSeen:now(),hands:[],insurance:0,evenMoney:false,mood:0,moodLevel:0,streak:0,lastNet:0,decisions:[],resting:false};
       room.players.push(p);
       if(room.phase==='betting') syncAI(room);
       return send(res,200,{code:room.code,token:p.token,state:publicState(room,p)});
@@ -480,6 +644,12 @@ const server=http.createServer(async (req,res)=>{
           if(!room.deadline) room.deadline=now()+BET_MS; // 放第一注才倒數
           break; }
         case 'clear': if(room.phase!=='betting') return err('已封盤'); me.bets=emptyBets(); break;
+        case 'clearZone': {
+          if(room.phase!=='betting') return err('已封盤');
+          if(b.zone==='follow'){ if(b.targetId) delete me.bets.follow[b.targetId]; }
+          else if(['main','pair','plus13','minus13','p213'].includes(b.zone)) me.bets[b.zone]=0;
+          else return err('下注區錯誤');
+          break; }
         case 'ready': {
           if(room.phase==='betting'){
             if(me.bets.main>0 && me.bets.main<S.minBet) return err('主注低於限紅下限 '+S.minBet);
@@ -512,7 +682,10 @@ const server=http.createServer(async (req,res)=>{
           break; }
         case 'deal': if(!isHost) return err('只有房主可發牌'); startDeal(room); break;
         case 'next': if(!isHost) return err('只有房主可開下一局');
-          if(room.phase==='settled'){ syncAI(room); newHand(room); } break;
+          if(room.phase==='settled') advanceAfterSettle(room); break;
+        case 'skipEvent': // 任一玩家點按跳過洗牌/餵機動畫
+          if(room.phase==='shuffling'||room.phase==='feeding') finishEvent(room);
+          break;
         case 'pause': if(!isHost) return err('只有房主可暫停');
           room.paused=!!b.paused;
           if(!room.paused && room.phase==='playing') room.turnDeadline=now()+S.actionSec*1000;
@@ -528,7 +701,9 @@ const server=http.createServer(async (req,res)=>{
           if(b.actionSec!=null) S.actionSec=Math.max(10,Math.min(120,b.actionSec|0));
           if(typeof b.allowTopup==='boolean') S.allowTopup=b.allowTopup;
           if(typeof b.aiFill==='boolean'){ S.aiFill=b.aiFill; if(room.phase==='betting'||room.phase==='settled') syncAI(room); }
-          if(['personal','team','survival','conserve','chase','protect'].includes(b.goal)) S.goal=b.goal;
+          if(GOALS.includes(b.goal)) S.goal=b.goal;
+          if([0,26,52].includes(b.csmFeed)) S.csmFeed=b.csmFeed;
+          if(typeof b.selectiveHypothesis==='boolean') S.selectiveHypothesis=b.selectiveHypothesis;
           if(['autonomous','majority','obey'].includes(b.coop)) S.coop=b.coop;
           if(typeof b.teaching==='boolean'){ S.teaching=b.teaching; if(!S.teaching) room.paused=false; }
           break; }
@@ -550,6 +725,8 @@ const server=http.createServer(async (req,res)=>{
         case 'reset': {
           if(!isHost) return err('只有房主可重置');
           room.round=0; room.history=[]; room.shoe=newShoe(); room.paused=false;
+          room.discard=[]; room.buffer=[]; room.burn=null; room.cutAnnounced=false;
+          room.lastHand=false; room.pendingEvent=null; room.runningCount=0; room.seen=0;
           syncAI(room); newHand(room); break; }
         case 'leave': {
           const wasTurn=currentPlayer(room)===me;
