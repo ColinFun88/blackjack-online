@@ -130,6 +130,12 @@ async function main() {
   ok(s.chat.some(c => c.text.includes('一起打莊家')), '同桌聊天同步');
   // 房主設定：行動時限 10 秒（測逾時）、目標、配合度
   await host.act('settings', { actionSec: 10, goal: 'team', coop: 'majority' });
+  // 長按清除單區（clearZone API）
+  await host.act('bet', { zone: 'pair', amount: 50 });
+  await host.act('clearZone', { zone: 'pair' });
+  ok(host.me().bets.pair === 0, '清除單一下注區');
+  ok('cutAt' in host.state && 'discardCount' in host.state && 'bufferCount' in host.state
+    && 'runningCount' in host.state && 'unknownRankCounts' in host.state, '牌靴/CSM 狀態欄位齊全');
   ok(host.state.settings.actionSec === 10, '房主設定行動時限');
   // 連打多局，直到逾時與重連都被實際觸發（莊家 BJ 會跳過行動階段）
   const opts = { reconnect: true, timeoutOnce: true };
@@ -152,6 +158,23 @@ async function main() {
   await p2.act('kick', { targetId: p3id });
   s = await p2.poll();
   ok(!s.players.some(p => p.id === p3id), '房主踢人');
+  // CSM 餵機：新房設每局回收，打一局後應進 feeding，跳過後回 betting 且整理區歸零
+  const h2 = new Player('CSM房主');
+  await h2.create();
+  await h2.act('settings', { tableType: 'csm', csmFeed: 0, goal: 'research', selectiveHypothesis: true });
+  ok(h2.state.settings.csmFeed === 0 && h2.state.settings.goal === 'research', 'CSM 門檻與研究目標設定');
+  await playHand([h2], {});
+  let s2 = await h2.poll();
+  ok(s2.pendingEvent === 'feed', 'CSM 結算後待餵機');
+  ok(s2.discardCount > 0, 'CSM 整理區累積棄牌 ' + s2.discardCount + ' 張');
+  ok(s2.review.players.every(x => 'expected' in x && 'luck' in x), '覆盤含期望與運氣殘差');
+  await h2.act('next');
+  s2 = await h2.poll();
+  ok(s2.phase === 'feeding', '進入餵機動畫階段');
+  await h2.act('skipEvent');
+  s2 = await h2.poll();
+  ok(s2.phase === 'betting' && s2.discardCount === 0 && s2.bufferCount > 0,
+    '跳過餵機後整理區歸零、緩衝 ' + s2.bufferCount + ' 張');
   console.log(`\n結果：${pass} 通過 / ${fail} 失敗`);
   process.exit(fail ? 1 : 0);
 }
