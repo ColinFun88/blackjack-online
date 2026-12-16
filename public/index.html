@@ -330,6 +330,26 @@ html,body{background:#04070f}
 #stage.compact #shoeBar{left:142px;width:118px}
 #stage.compact #toast{right:88px}
 #stage.compact #followRow{top:110px}
+
+/* ===== 方向鎖定 + 邊注縮小（實機截圖修正） ===== */
+#betZones{gap:5px;width:min(470px,60%);bottom:0}
+.zone.round{width:72px;height:72px;padding:6px 2px}
+.zone.pair{min-width:112px;padding:9px 8px}
+.zone.diamond{width:88px;height:70px;padding:10px 4px}
+.zone.main{flex-basis:148px;min-width:132px;padding:6px 10px}
+.zone .zn{font-size:14.5px}.zone .zo{font-size:9.5px}.zone .za{font-size:13px;min-height:15px}
+#followRow{top:104px;max-width:52%}
+.fbtn{padding:4px 10px;font-size:11.5px}
+#shoeBar{left:96px;top:6px;width:108px;padding:4px 8px;font-size:10px;line-height:1.35}
+#stage.compact .zone.round{width:68px;height:68px}
+#stage.compact .zone.pair{min-width:104px;padding:8px 6px}
+#stage.compact .zone.diamond{width:82px;height:66px}
+#stage.compact .zone.main{min-width:124px;flex-basis:140px}
+#stage.compact #shoeBar{left:90px;width:100px}
+#stage.compact #followRow{top:100px}
+#orientHint{position:absolute;left:50%;top:4px;transform:translateX(-50%);z-index:28;display:none;
+ padding:4px 12px;border-radius:999px;background:rgba(5,12,24,.88);border:1px solid rgba(232,201,106,.6);
+ color:#ffe9a8;font-size:11.5px;font-weight:700;pointer-events:none;white-space:nowrap}
 </style></head><body>
 <div id="stage">
 <div id="tableArc"></div>
@@ -341,7 +361,8 @@ html,body{background:#04070f}
  <button class="bigbtn" onclick="createRoom()">開房間（當房主）</button>
  <div class="row"><input id="joinCode" maxlength="6" inputmode="numeric" placeholder="6 位邀請碼">
  <button class="ghostbtn" style="margin-top:6px" onclick="joinRoom()">加入房間</button></div>
- <button class="ghostbtn" onclick="goFullscreen()">全螢幕橫式</button>
+ <button class="ghostbtn" onclick="goFullscreen()">全螢幕（隱藏網址列）</button>
+ <div class="animrow"><span>方向</span><select id="orientSelLobby" onchange="setOrientMode(this.value)"><option value="portrait">直式鎖定（預設）</option><option value="follow">跟隨旋轉</option></select></div>
  <div class="animrow"><span>動畫</span><select id="animSelLobby" onchange="setAnimMode(this.value)"><option value="full">完整</option><option value="simple">簡化</option><option value="off">關閉</option></select></div>
  <p id="lobbyMsg" style="color:#ffb3b3"></p>
  <p class="note">免費伺服器閒置約 15 分鐘會休眠，喚醒約 1 分鐘；重啟後房間消失需重新開房。</p>
@@ -380,6 +401,7 @@ html,body{background:#04070f}
   <div id="actRow"></div>
  </div>
  <div id="banner"><div class="bt"></div><div class="bs"></div></div>
+ <div id="orientHint">直式鎖定中・點 ⛶ 全螢幕隱藏網址列</div>
  <div id="cutPill">切牌出現・本局為本靴最後一局</div>
  <div id="shoeBar" class="glass"></div>
  <div id="dragGhost"></div>
@@ -430,22 +452,57 @@ $('nick').value=localStorage.getItem('bj-nick')||'';
 const roomParam=new URLSearchParams(location.search).get('room');
 if(roomParam) $('joinCode').value=roomParam.replace(/\D/g,'').slice(0,6);
 
-// 舞台：visualViewport 實際可見範圍（避開手機網址列 100vh 偏差），直式強制橫式
+// 舞台方向：預設「直式鎖定」——邏輯舞台固定為長邊x短邊（同直式 viewport 強制橫式版面），
+// 手機轉橫、viewport 變橫式時不重排、不改比例，只等比縮放塞入可視範圍（網址列佔高時），
+// 並嘗試 screen.orientation.lock('portrait') 真正鎖定；瀏覽器不支援時以 CSS 抵消。
+let orientMode=localStorage.getItem('bj-orient')||'portrait';
+let stageRotated=false, stageScale=1;
+function setOrientMode(v){ orientMode=v; localStorage.setItem('bj-orient',v);
+  const a=$('orientSelLobby'); if(a)a.value=v;
+  if(v==='portrait') tryLockPortrait(); else { try{screen.orientation.unlock();}catch(e){} }
+  fitSoon(); }
+async function tryLockPortrait(){
+  try{ if(screen.orientation&&screen.orientation.lock) await screen.orientation.lock('portrait'); }catch(e){}
+}
 function fitStage(){
   const vv=window.visualViewport;
   const w=vv?vv.width:window.innerWidth, h=vv?vv.height:window.innerHeight;
   const ox=vv?vv.offsetLeft:0, oy=vv?vv.offsetTop:0;
   const st=$('stage'); if(!st)return;
-  if(h>w){
-    st.style.width=h+'px'; st.style.height=w+'px';
+  const hint=$('orientHint');
+  if(orientMode==='portrait'){
+    // 邏輯舞台尺寸固定：以螢幕長邊x短邊為準，兩種 viewport 完全一致（不重排、不壓扁）
+    const LW=Math.max(screen.width||w,screen.height||h);
+    const logicalH=Math.min(screen.width||w,screen.height||h);
+    st.style.width=LW+'px'; st.style.height=logicalH+'px';
     st.style.left=(ox+w/2)+'px'; st.style.top=(oy+h/2)+'px';
-    st.style.transform='translate(-50%,-50%) rotate(90deg)';
-    st.classList.toggle('compact',w<=430);
+    if(h>w){
+      stageRotated=true;
+      stageScale=Math.min(w/logicalH,h/LW);
+      st.style.transform='translate(-50%,-50%) rotate(90deg) scale('+stageScale+')';
+      if(hint)hint.style.display='none';
+    }else{
+      stageRotated=false;
+      stageScale=Math.min(w/LW,h/logicalH);
+      st.style.transform='translate(-50%,-50%) scale('+stageScale+')';
+      if(hint)hint.style.display=(stageScale<0.99&&!document.fullscreenElement)?'block':'none';
+    }
+    st.classList.toggle('compact',logicalH<=430);
   }else{
-    st.style.width=w+'px'; st.style.height=h+'px';
-    st.style.left=ox+'px'; st.style.top=oy+'px';
-    st.style.transform='none';
-    st.classList.toggle('compact',h<=430);
+    if(hint)hint.style.display='none';
+    if(h>w){
+      stageRotated=true; stageScale=1;
+      st.style.width=h+'px'; st.style.height=w+'px';
+      st.style.left=(ox+w/2)+'px'; st.style.top=(oy+h/2)+'px';
+      st.style.transform='translate(-50%,-50%) rotate(90deg)';
+      st.classList.toggle('compact',w<=430);
+    }else{
+      stageRotated=false; stageScale=1;
+      st.style.width=w+'px'; st.style.height=h+'px';
+      st.style.left=ox+'px'; st.style.top=oy+'px';
+      st.style.transform='none';
+      st.classList.toggle('compact',h<=430);
+    }
   }
 }
 function fitSoon(){fitStage();setTimeout(()=>{fitStage();if(window.resizeScene)resizeScene();},60);setTimeout(()=>{fitStage();if(window.resizeScene)resizeScene();},300);}
@@ -453,12 +510,15 @@ window.addEventListener('resize',fitStage);
 window.addEventListener('orientationchange',fitSoon);
 document.addEventListener('fullscreenchange',fitSoon);
 if(window.visualViewport){visualViewport.addEventListener('resize',fitStage);visualViewport.addEventListener('scroll',fitStage);}
+// 首次使用者手勢時嘗試鎖定直式（多數瀏覽器需全螢幕才允許，失敗靜默退回 CSS 鎖定）
+document.addEventListener('pointerdown',()=>{ if(orientMode==='portrait') tryLockPortrait(); },{once:true});
 async function goFullscreen(){
   try{await document.documentElement.requestFullscreen({navigationUI:'hide'});}catch(e){
     try{await document.documentElement.requestFullscreen();}catch(e2){}}
-  try{await screen.orientation.lock('landscape');}catch(e){}
+  try{await screen.orientation.lock(orientMode==='portrait'?'portrait':'landscape');}catch(e){}
   fitSoon();
 }
+{ const a=$('orientSelLobby'); if(a)a.value=orientMode; }
 fitStage();
 const fmt=n=>(n<0?'-':'')+Math.abs(Math.round(n)).toLocaleString();
 const fmtS=n=>(n>0?'+':'')+fmt(n);
@@ -614,6 +674,7 @@ function render(){
     $('myInfo').innerHTML=escapeHtml(m.name)+' · 餘額 <span class="bal">'+fmt(m.balance)+'</span>'
       +(betLine(m)?' · '+betLine(m):'');
   }
+  if(m.lastBets) localStorage.setItem('bj-lastbets',JSON.stringify(m.lastBets));
   renderBottom(m);
   renderTimer();
   if(S.phase!==lastPhase){
@@ -650,6 +711,11 @@ function renderBottom(m){
     +'<span class="note">拖曳或點選籌碼下注・長按邊注區清除</span>';
   const A=[];
   if(S.phase==='betting'){
+    const lb=m.lastBets||JSON.parse(localStorage.getItem('bj-lastbets')||'null');
+    const lbTotal=lb?(lb.main+lb.pair+lb.plus13+lb.minus13+lb.p213
+      +Object.values(lb.follow||{}).reduce((a,b)=>a+b,0)):0;
+    A.push('<button class="act" '+(lb&&lb.main>0?'':'disabled')
+      +' onclick="repeatBet()">重複下注'+(lbTotal?' '+fmt(lbTotal):'')+'</button>');
     A.push('<button class="act" onclick="act(\'clear\')">清除下注</button>');
     A.push('<button class="act primary" onclick="act(\'ready\')">'+(m.ready?'已準備 ✓':'準備好')+'</button>');
     if(isHost()) A.push('<button class="act" onclick="act(\'deal\')">房主直接發牌</button>');
@@ -679,10 +745,20 @@ function renderBottom(m){
     if(isHost()&&S.settings.teaching)
       A.push('<button class="act" onclick="act(\'pause\',{paused:'+(!S.paused)+'">'+(S.paused?'▶ 繼續':'⏸ 教學暫停')+'</button>');
   } else if(S.phase==='settled'){
-    A.push('<span class="note">下一局即將開始</span>');
+    A.push('<span class="note">收籌碼中・下一局重新下注（可用重複下注）</span>');
     if(isHost()) A.push('<button class="act primary" onclick="act(\'next\')">立即下一局</button>');
   }
   $('actRow').innerHTML=A.join('');
+}
+async function repeatBet(){
+  const m=me(); const lb=m.lastBets;
+  const want=lb?(lb.main+lb.pair+lb.plus13+lb.minus13+lb.p213
+    +Object.values(lb.follow||{}).reduce((a,b)=>a+b,0)):0;
+  chipSound();
+  await act('repeat');
+  const nowTotal=me().bets.main+me().bets.pair+me().bets.plus13+me().bets.minus13+me().bets.p213
+    +Object.values(me().bets.follow||{}).reduce((a,b)=>a+b,0);
+  toast(nowTotal<want?'餘額不足，已等比縮減為 '+fmt(nowTotal):'已重複上一局下注 '+fmt(nowTotal));
 }
 function placeBet(zone){ chipSound();
   const chipEl=document.querySelector('.chip.sel'), zoneEl=document.querySelector('[data-zone="'+zone+'"]');
@@ -711,6 +787,10 @@ function renderMenu(){
     +'<option value="full"'+(animMode==='full'?' selected':'')+'>完整</option>'
     +'<option value="simple"'+(animMode==='simple'?' selected':'')+'>簡化</option>'
     +'<option value="off"'+(animMode==='off'?' selected':'')+'>關閉</option></select></div>';
+  h+='<div class="setrow"><span>方向模式</span><select onchange="setOrientMode(this.value)">'
+    +'<option value="portrait"'+(orientMode==='portrait'?' selected':'')+'>直式鎖定（預設）</option>'
+    +'<option value="follow"'+(orientMode==='follow'?' selected':'')+'>跟隨旋轉</option></select></div>';
+  h+='<p class="note">直式鎖定：版面固定以直式呈現，手機轉橫不重排；點 ⛶ 全螢幕可隱藏網址列並嘗試鎖定方向。</p>';
   h+='<p class="note">戰局目標：'+GOALS[S.goalLocked||s.goal]+(S.goalLocked?'（本局已鎖定）':'')
     +' · 電腦配合度：'+COOPS[s.coop]+' · 限紅 '+s.minBet+'–'+fmt(s.maxBet)
     +' · 行動時限 '+s.actionSec+' 秒</p>';
@@ -1102,7 +1182,7 @@ function stagePoint(clientX,clientY){
   // 螢幕座標 -> 舞台座標（處理直式強制橫式旋轉）
   const st=$('stage'), r=st.getBoundingClientRect();
   const w=st.clientWidth,h=st.clientHeight;
-  if(window.innerHeight>window.innerWidth){
+  if(stageRotated){
     // 舞台旋轉 90 度：螢幕 x 對應舞台 y（反向），螢幕 y 對應舞台 x
     return {x:(clientY-r.top)/r.height*w, y:(1-(clientX-r.left)/r.width)*h};
   }
