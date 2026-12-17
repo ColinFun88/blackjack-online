@@ -113,6 +113,27 @@ async function playHand(players, opts = {}) {
   ok(true, '結算餘額一致');
   return s;
 }
+async function playOut(players, host) {
+  let s = await waitPhase(host, ['insurance', 'playing', 'settled']);
+  if (s.phase === 'insurance') {
+    for (const p of players) { await p.poll();
+      if (p.me().hands.length) await p.act('insurance', { take: false }); }
+    s = await waitPhase(host, ['playing', 'settled']);
+  }
+  const t0 = Date.now();
+  while (Date.now() - t0 < 90000) {
+    s = await host.poll();
+    if (s.phase === 'settled') break;
+    if (s.phase !== 'playing') { await sleep(300); continue; }
+    const cur = s.players[s.turnSeat];
+    const actor = cur && players.find(p => p.state.meId === cur.id);
+    if (actor) { await actor.poll();
+      try { await actor.act('play', { action: decide(actor.state, actor.me()) }); }
+      catch (e) { await actor.act('play', { action: 'stand' }); } }
+    else await sleep(350);
+  }
+  return waitPhase(host, ['settled'], 30000);
+}
 async function main() {
   const host = new Player('Wu'), p2 = new Player('朋友A'), p3 = new Player('朋友B');
   await host.create();
@@ -199,6 +220,91 @@ async function main() {
   s2 = await h2.poll();
   ok(s2.phase === 'betting' && s2.discardCount === 0 && s2.bufferCount > 0,
     '跳過餵機後整理區歸零、緩衝 ' + s2.bufferCount + ' 張');
+  // ===== 休息一局 =====
+  // A) 2 真人+電腦：下注後休息退注、休息中不可下注/不可被押、取消休息、再休息後隊友照常打
+  const r1 = new Player('休息者'), r2 = new Player('隊友C');
+  await r1.create(); await r2.join(r1.code);
+  const r1Bal0 = r1.me().balance;
+  await r1.act('bet', { zone: 'main', amount: 100 });
+  await r1.act('bet', { zone: 'pair', amount: 50 });
+  await r1.act('bet', { zone: 'follow', targetId: r2.me().id, amount: 50 });
+  await r1.act('rest', { resting: true });
+  ok(r1.me().resting === true && r1.me().ready === true, '休息狀態＋視為已準備');
+  const rb = r1.me().bets;
+  ok(rb.main === 0 && rb.pair === 0 && rb.plus13 === 0 && rb.minus13 === 0 && rb.p213 === 0
+    && Object.keys(rb.follow).length === 0, '休息退回全部下注（主注/邊注/押隊友）');
+  ok(r1.me().balance === r1Bal0, '休息退注後餘額不變');
+  let restBetErr = false;
+  try { await r1.act('bet', { zone: 'main', amount: 100 }); } catch (e) { restBetErr = true; }
+  ok(restBetErr, '休息中不可下注');
+  let followRestErr = false;
+  try { await r2.act('bet', { zone: 'follow', targetId: r1.me().id, amount: 50 }); }
+  catch (e) { followRestErr = true; }
+  ok(followRestErr, '不可押休息中的隊友');
+  s = await r1.poll();
+  ok(s.talk.some(t => t.cat.startsWith('rest')), '隊友對休息有檯邊話反應 ' +
+    (s.talk.filter(t => t.cat.startsWith('rest')).map(t => t.cat + ':' + t.text).join(' | ') || '無'));
+  ok(!s.chat.some(c => s.talk.some(t => t.text === c.text)), '休息反應不刷聊天頻道');
+  ok(s.phase === 'betting', '隊友未準備時休息不提前發牌（可取消）');
+  await r1.act('rest', { resting: false });
+  ok(r1.me().resting === false && r1.me().ready === false, '取消休息回到下注');
+  await r1.act('bet', { zone: 'main', amount: 100 });
+  ok(r1.me().bets.main === 100, '取消休息後可重新下注');
+  await r1.act('rest', { resting: true });
+  ok(r1.me().bets.main === 0 && r1.me().resting, '再次休息再次退注');
+  await r2.act('bet', { zone: 'main', amount: 100 });
+  await r2.act('ready');
+  s = await waitPhase(r1, ['insurance', 'playing', 'settled']);
+  ok(r1.me().hands.length === 0, '休息者不發牌');
+  ok(s.dealer.length === 2 && s.players.some(p => p.id !== r1.me().id && p.hands.length > 0),
+    '其他玩家照常發牌（牌序自然改變）');
+  s = await playOut([r1, r2], r1);
+  const r1Review = s.review.players.find(x => x.id === r1.me().id);
+  ok(r1Review.resting === true && r1Review.hands.length === 0 && r1Review.net === 0
+    && r1Review.decisions.length === 0, '休息局覆盤標示休息、無個人損益與決策評分');
+  ok(r1.me().balance === r1Bal0, '休息局結算餘額不變');
+  // 下一局自動恢復下注
+  await r1.act('next');
+  s = await waitPhase(r1, ['betting']);
+  ok(r1.me().resting === false, '下一局休息自動解除');
+  await r1.act('bet', { zone: 'main', amount: 100 }); await r1.act('ready');
+  await r2.act('bet', { zone: 'main', amount: 100 }); await r2.act('ready');
+  s = await waitPhase(r1, ['insurance', 'playing', 'settled']);
+  ok(r1.me().hands.length === 1 && r1.me().hands[0].cards.length === 2, '下一局恢復下注並發牌');
+  await playOut([r1, r2], r1);
+
+  // B) 全桌休息（無電腦補位）：不發牌、不空轉；房主直接發牌被擋；取消休息下注後正常發牌
+  const h3 = new Player('全桌休息房主');
+  await h3.create();
+  await h3.act('settings', { aiFill: false });
+  await h3.act('rest', { resting: true });
+  await sleep(1300);
+  s = await h3.poll();
+  ok(s.phase === 'betting' && s.noBetWait === true && s.dealer.length === 0 && s.round === 0,
+    '全桌休息不發牌不空轉（noBetWait）');
+  let dealErr = false;
+  try { await h3.act('deal'); } catch (e) { dealErr = true; }
+  ok(dealErr, '全桌休息時房主直接發牌被擋並提示');
+  await h3.act('rest', { resting: false });
+  await h3.act('bet', { zone: 'main', amount: 100 });
+  await h3.act('ready');
+  s = await waitPhase(h3, ['insurance', 'playing', 'settled']);
+  ok(h3.me().hands.length === 1, '取消休息下注後正常發牌');
+  await playOut([h3], h3);
+
+  // C) 單人＋電腦補位休息：視為已準備不阻塞，電腦照常打完一局
+  const h4 = new Player('單人休息');
+  await h4.create();
+  const h4Bal0 = h4.me().balance;
+  await h4.act('rest', { resting: true });
+  s = await waitPhase(h4, ['insurance', 'playing', 'settled']);
+  ok(h4.me().hands.length === 0 && s.players.some(p => p.isAI && p.hands.length > 0),
+    '單人休息不阻塞發牌、電腦照常打');
+  s = await playOut([h4], h4);
+  const h4Review = s.review.players.find(x => x.id === h4.me().id);
+  ok(h4Review.resting === true && h4Review.net === 0 && h4.me().balance === h4Bal0,
+    '單人休息局結算無個人損益');
+
   console.log(`\n結果：${pass} 通過 / ${fail} 失敗`);
   process.exit(fail ? 1 : 0);
 }
