@@ -444,6 +444,16 @@ html,body{background:#04070f}
 #balanceBtn{font-size:10.5px;line-height:1.25;white-space:normal}
 #shoeBar{width:104px}
 #stage.compact #shoeBar{width:104px}
+/* ===== 休息一局：左欄五顆按鈕不擠版面＋休息狀態標示 ===== */
+#actRow .act{padding:5px 1px;font-size:11px;line-height:1.2}
+#stage.compact #actRow .act{padding:5px 1px;font-size:11px}
+#actRow .act.rest-on{background:linear-gradient(#9fd8ff,#4a90c4);color:#06233a;border-color:#cfeaff}
+#restBadge{position:absolute;left:50%;bottom:118px;transform:translateX(-50%);z-index:9;display:none;
+ padding:3px 14px;border-radius:999px;background:rgba(10,40,66,.92);border:1px solid #9fd8ff;
+ color:#cfeaff;font-size:12px;font-weight:800;letter-spacing:2px;pointer-events:none;white-space:nowrap}
+#betZones.rest-dim,#followRow.rest-dim{opacity:.32}
+.seat .resttag{color:#9fd8ff;font-weight:800}
+#myInfo .resttag{color:#9fd8ff;font-weight:800}
 /* ===== 互動感：檯邊話氣泡（座位名牌上方空桌布，同時最多2個、不擋牌） ===== */
 #bubbleLayer{position:absolute;inset:0;z-index:18;pointer-events:none}
 .bubble{position:absolute;width:max-content;max-width:128px;padding:5px 9px;border-radius:12px;
@@ -505,6 +515,7 @@ html,body{background:#04070f}
  <div id="followRow"></div>
  <div id="betZones"></div>
  <div id="myZone"><div id="myHands"></div><div id="myInfo"></div></div>
+ <div id="restBadge">休息中</div>
  <div id="flyLayer"></div>
  <div id="bubbleLayer"></div>
  </div>
@@ -730,7 +741,9 @@ function render(){
     +(S.settings.tableType==='csm'?'CSM':'牌靴')+'<br>目標 '+(GOALS[S.goalLocked||S.settings.goal]||'');
   let status=phaseNames[S.phase]||'';
   if(S.paused) status='⏸ 教學暫停中';
-  else if(S.phase==='betting') status=S.deadline?'下注倒數中…':'放第一注開始倒數，或全員準備好發牌';
+  else if(S.phase==='betting') status=S.noBetWait?'全桌休息中・等有人下注或取消休息'
+    :m.resting?'本局休息中・發牌前可取消休息'
+    :S.deadline?'下注倒數中…':'放第一注開始倒數，或全員準備好發牌';
   else if(S.phase==='insurance') status='莊家 A — 買保險 / Even Money？';
   else if(S.phase==='playing'){ const cur=S.players[S.turnSeat];
     status=cur?(cur.id===S.meId?'輪到你行動！':'等待 '+cur.name+' 行動…'):''; }
@@ -755,7 +768,7 @@ function render(){
   const seatHTML=({p},idx)=>{
     const turn=S.phase==='playing'&&S.players[S.turnSeat]&&S.players[S.turnSeat].id===p.id;
     const pos=ordered.length<=2?(idx===0?1:2):idx;
-    const meta=p.isAI?(p.tag+(p.resting?'·休息':p.moodLabel&&p.moodLabel!=='冷靜'?'·'+p.moodLabel:''))
+    const meta=p.resting?'休息中':p.isAI?(p.tag+(p.moodLabel&&p.moodLabel!=='冷靜'?'·'+p.moodLabel:''))
       :(p.online?'真人':'斷線中');
     seatPosById[p.id]=pos;
     const thinking=p.isAI&&(turn||(S.phase==='betting'&&!p.bets.main&&!p.resting));
@@ -764,7 +777,7 @@ function render(){
       +(p.ready&&S.phase==='betting'?' ✓':'')+'</span> <span class="meta">'+escapeHtml(meta)+'</span>'
       +'<span class="bal">'+fmt(p.balance)+'</span>'+(thinking?'<span class="thinkdots"></span>':'')+'</div>'
       +'<div class="handrow">'+(p.hands.length?p.hands.map((h,hi)=>handHTML(h,'small',turn&&hi===S.turnHand,p.id,hi)).join('')
-        :'<span class="waiting">'+(S.phase==='betting'?(p.bets.main?'已下注':p.resting?'休息中':'思考中'):'未下注')+'</span>')+'</div>'
+        :'<span class="waiting'+(p.resting?' resttag':'')+'">'+(p.resting?'休息中':S.phase==='betting'?(p.bets.main?'已下注':'思考中'):'未下注')+'</span>')+'</div>'
       +'<div class="betline">'+betLine(p)+'</div></div>';
   };
   $('seats').innerHTML=ordered.map(seatHTML).join('');
@@ -773,6 +786,9 @@ function render(){
   const betting=S.phase==='betting';
   $('betZones').style.display=betting?'flex':'none';
   $('followRow').style.display=betting?'flex':'none';
+  $('betZones').classList.toggle('rest-dim',betting&&!!m.resting);
+  $('followRow').classList.toggle('rest-dim',betting&&!!m.resting);
+  $('restBadge').style.display=(betting&&m.resting)?'block':'none';
   $('myZone').style.display=betting?'none':'block';
   if(betting){
     const zones=[['minus13','-13','1:1','round'],['p213','21+3','同花三條 100','diamond'],
@@ -787,8 +803,9 @@ function render(){
   } else {
     const myTurn=S.phase==='playing'&&S.players[S.turnSeat]&&S.players[S.turnSeat].id===S.meId;
     $('myHands').innerHTML=m.hands.length?m.hands.map((h,hi)=>handHTML(h,'big',myTurn&&hi===S.turnHand,m.id,hi)).join('')
-      :'<div class="note">本局未下注，觀戰中</div>';
+      :'<div class="note">'+(m.resting?'本局休息中・觀戰看隊友打':'本局未下注，觀戰中')+'</div>';
     $('myInfo').innerHTML=escapeHtml(m.name)+' · 餘額 <span class="bal">'+fmt(m.balance)+'</span>'
+      +(m.resting?' · <span class="resttag">休息中</span>':'')
       +(m.bets.main?' · 主注 '+fmt(m.bets.main):'');
   }
   if(m.lastBets) localStorage.setItem('bj-lastbets',JSON.stringify(m.lastBets));
@@ -831,11 +848,14 @@ function renderBottom(m){
     const lb=m.lastBets||JSON.parse(localStorage.getItem('bj-lastbets')||'null');
     const lbTotal=lb?(lb.main+lb.pair+lb.plus13+lb.minus13+lb.p213
       +Object.values(lb.follow||{}).reduce((a,b)=>a+b,0)):0;
-    A.push('<button class="act" '+(lb&&lb.main>0?'':'disabled')
+    A.push('<button class="act" '+((lb&&lb.main>0&&!m.resting)?'':'disabled')
       +' onclick="repeatBet()">重複下注'+(lbTotal?' '+fmt(lbTotal):'')+'</button>');
-    A.push('<button class="act" onclick="act(\'clear\')">清除下注</button>');
-    A.push('<button class="act primary" onclick="act(\'ready\')">'+(m.ready?'已準備 ✓':'準備好')+'</button>');
-    if(isHost()) A.push('<button class="act" onclick="act(\'deal\')">房主直接發牌</button>');
+    A.push('<button class="act" '+(m.resting?'disabled':'')+' onclick="act(\'clear\')">清除</button>');
+    A.push('<button class="act'+(m.resting?' rest-on':'')+'" id="restBtn" title="休息會改變後續牌的分配順序，但不改變每張牌的機率與莊家優勢"'
+      +' onpointerdown="restPressStart()" onpointerup="restPressEnd()" onpointerleave="restPressEnd()"'
+      +' onclick="restToggle()">'+(m.resting?'取消休息':'休息一局')+'</button>');
+    A.push('<button class="act primary" '+(m.resting?'disabled':'')+' onclick="act(\'ready\')">'+(m.ready?'已準備 ✓':'準備好')+'</button>');
+    if(isHost()) A.push('<button class="act" onclick="act(\'deal\')">直接發牌</button>');
   } else if(S.phase==='insurance'){
     const bj=m.hands.length&&m.hands[0].bj;
     if(m.hands.length){
@@ -867,6 +887,18 @@ function renderBottom(m){
   }
   $('actRow').innerHTML=A.join('');
 }
+const REST_NOTE='休息會改變後續牌的分配順序，但不改變每張牌的機率與莊家優勢。';
+let restPressTimer=0, suppressRestClick=0;
+function restPressStart(){ clearTimeout(restPressTimer);
+  restPressTimer=setTimeout(()=>{ suppressRestClick=Date.now()+500; toast(REST_NOTE); },550); }
+function restPressEnd(){ clearTimeout(restPressTimer); }
+async function restToggle(){
+  if(Date.now()<suppressRestClick) return;
+  const m=me(); if(!m) return;
+  if(m.resting){ await act('rest',{resting:false}); toast('已取消休息，回到下注'); }
+  else { await act('rest',{resting:true});
+    if(me()&&me().resting) toast('本局休息・已退回全部下注'); }
+}
 async function repeatBet(){
   const m=me(); const lb=m.lastBets;
   const want=lb?(lb.main+lb.pair+lb.plus13+lb.minus13+lb.p213
@@ -881,7 +913,7 @@ function placeBet(zone){ chipSound();
   const chipEl=document.querySelector('.chip.sel'), zoneEl=document.querySelector('[data-zone="'+zone+'"]');
   if(chipEl&&zoneEl)flyChips(localCenter(chipEl),localCenter(zoneEl),1,fmt(selChip),'#ffe27a',0);
   act('bet',{zone,amount:selChip}); }
-function placeFollow(id){ chipSound();
+function placeFollow(id){ if(me()&&me().resting){ toast('休息中，先取消休息再下注'); return; } chipSound();
   const chipEl=document.querySelector('.chip.sel');
   if(chipEl)flyChips(localCenter(chipEl),seatCenter(id),1,fmt(selChip),'#9fd8ff',0);
   act('bet',{zone:'follow',targetId:id,amount:selChip}); }
@@ -972,6 +1004,7 @@ function renderMenu(){
     +'<option value="normal"'+(talkFreq==='normal'?' selected':'')+'>正常（預設）</option>'
     +'<option value="lively"'+(talkFreq==='lively'?' selected':'')+'>熱鬧（全開）</option></select></div>';
   h+='<p class="note">電腦檯邊話只以氣泡顯示、不進聊天頻道；迷信與氣勢是性格表現，不改變機率，檢查與覆盤以數學標示為準。</p>';
+  h+='<p class="note">休息一局：下注階段可按「休息一局」跳過本局（已下注先退回、發牌前可取消）。'+REST_NOTE+'</p>';
   h+='<p class="note">戰局目標：'+GOALS[S.goalLocked||s.goal]+(S.goalLocked?'（本局已鎖定）':'')
     +' · 電腦配合度：'+COOPS[s.coop]+' · 限紅 '+s.minBet+'–'+fmt(s.maxBet)
     +' · 行動時限 '+s.actionSec+' 秒</p>';
@@ -1027,10 +1060,11 @@ function renderReview(){
     +' · 目標：'+GOALS[r.goal||'team']+' · <b>全隊損益 '+fmtS(r.teamNet)+'</b></p>';
   h+='<table><tr><th>玩家</th><th>手牌</th><th>結果</th><th>損益</th><th>餘額</th></tr>';
   for(const p of r.players){
+    const rested=p.resting&&!p.hands.length;
     h+='<tr><td>'+escapeHtml(p.name)+'</td><td>'
-      +(p.hands.map(x=>x.total+(x.result?' '+x.result:'')).join(' / ')||'未下注')+'</td><td>'
+      +(rested?'本局休息':p.hands.map(x=>x.total+(x.result?' '+x.result:'')).join(' / ')||'未下注')+'</td><td>'
       +(p.rows.map(x=>x.zone+(x.target?' '+escapeHtml(x.target):'')+' '+fmtS(x.profit)).join('<br>')||'—')
-      +'</td><td class="'+(p.net>0?'win':p.net<0?'lose':'')+'">'+fmtS(p.net)+'</td><td>'+fmt(p.balance)+'</td></tr>';
+      +'</td><td class="'+(rested?'':p.net>0?'win':p.net<0?'lose':'')+'">'+(rested?'—':fmtS(p.net))+'</td><td>'+fmt(p.balance)+'</td></tr>';
     const dev=p.decisions.filter(d=>d.deviated);
     if(dev.length) h+='<tr><td colspan="5" class="note">⚠ '+escapeHtml(p.name)+' 偏離基本策略 '
       +dev.length+' 次：'+dev.map(d=>'手牌'+d.cards.map(c=>c.r===1?'A':Math.min(c.r,10)).join('+')
@@ -1038,9 +1072,10 @@ function renderReview(){
   }
   h+='</table>';
   h+='<h3>期望 vs 實際（決策 EV 合計）</h3><table><tr><th>玩家</th><th>期望損益</th><th>實際</th><th>運氣殘差</th><th>情緒</th></tr>'
-    +r.players.map(p=>'<tr><td>'+escapeHtml(p.name)+'</td><td>'+fmtS(p.expected||0)+'</td><td>'
-      +fmtS(p.net)+'</td><td class="'+((p.luck||0)>0?'win':(p.luck||0)<0?'lose':'')+'">'+fmtS(p.luck||0)
-      +'</td><td>'+(p.moodLabel||'')+(p.resting?'・休息':'')+'</td></tr>').join('')+'</table>';
+    +r.players.map(p=>{const rested=p.resting&&!p.hands.length;
+      return '<tr><td>'+escapeHtml(p.name)+'</td><td>'+(rested?'—':fmtS(p.expected||0))+'</td><td>'
+      +(rested?'本局休息':fmtS(p.net))+'</td><td class="'+(rested?'':(p.luck||0)>0?'win':(p.luck||0)<0?'lose':'')+'">'+(rested?'—':fmtS(p.luck||0))
+      +'</td><td>'+(rested?'休息':(p.moodLabel||''))+'</td></tr>';}).join('')+'</table>';
   const allDec=r.players.flatMap(p=>p.decisions.map(d=>({...d,name:p.name})));
   if(allDec.length){
     h+='<h3>逐決策 EV 損失評級</h3><table><tr><th>玩家</th><th>手牌</th><th>選擇</th><th>基本</th><th>EV損失/注</th><th>評級</th><th>原因</th></tr>'
@@ -1051,7 +1086,7 @@ function renderReview(){
           +'</td><td>'+d.action+'</td><td>'+d.basic+'</td><td>'+(loss==null?'—':loss.toFixed(3))
           +'</td><td>'+grade+'</td><td>'+escapeHtml(d.reason||'')+'</td></tr>';}).join('')+'</table>';
   }
-  h+='<p class="note">決策評分看事前 EV，不看結果運氣；期望 vs 實際的差就是運氣殘差。偏離原因分個性／情緒／配合團隊目標。</p>';
+  h+='<p class="note">決策評分看事前 EV，不看結果運氣；期望 vs 實際的差就是運氣殘差。偏離原因分個性／情緒／配合團隊目標。休息局不計個人損益與決策評分。</p>';
   $('reviewBody').innerHTML=h;
 }
 // ---------- 檢查本局（未知池遞迴，暗牌不洩漏） ----------
@@ -1109,7 +1144,8 @@ function renderCheck(){
   const up=S.dealer[0];
   const decksLeft=Math.max(.5,(S.shoeLeft||52)/52);
   const trueCount=(S.runningCount||0)/decksLeft;
-  let h='<p class="note">未知池 '+counts.reduce((a,b)=>a+b,0)+' 張（剩餘牌靴＋莊家暗牌，暗牌不洩漏'
+  let h=(m.resting?'<p class="note"><b>本局休息</b>：不計個人損益與決策評分。'+REST_NOTE+'</p>':'')
+    +'<p class="note">未知池 '+counts.reduce((a,b)=>a+b,0)+' 張（剩餘牌靴＋莊家暗牌，暗牌不洩漏'
     +(S.settings.tableType==='csm'?'；CSM 緩衝 '+(S.bufferCount||0)+' 張與整理區 '+(S.discardCount||0)+' 張已排除在可抽池外':'')
     +'）。目標：'+GOALS[S.goalLocked||S.settings.goal]+'。檢查不凍結全桌，行動時限照走。</p>'
     +'<p class="note">'+(S.settings.tableType==='csm'
@@ -1357,6 +1393,7 @@ function labHTML(m,myHand,counts,upVal){
 let suppressZoneClick=0;
 function zoneClick(ev,zone){
   if(Date.now()<suppressZoneClick) return;
+  if(me()&&me().resting){ toast('休息中，先取消休息再下注'); return; }
   placeBet(zone);
 }
 function stagePoint(clientX,clientY){
@@ -1381,7 +1418,7 @@ function dropTargetAt(clientX,clientY){
 document.addEventListener('pointerdown',e=>{
   const chip=e.target.closest?e.target.closest('[data-chip]'):null;
   const zone=e.target.closest?e.target.closest('[data-zone]'):null;
-  if(chip && S && S.phase==='betting'){
+  if(chip && S && S.phase==='betting' && !(me()&&me().resting)){
     const val=+chip.dataset.chip, color=chip.dataset.color;
     const startX=e.clientX,startY=e.clientY; let dragging=false;
     const ghost=$('dragGhost');
@@ -1413,7 +1450,7 @@ document.addEventListener('pointerdown',e=>{
     document.addEventListener('pointermove',move);
     document.addEventListener('pointerup',up);
   }
-  if(zone && S && S.phase==='betting'){
+  if(zone && S && S.phase==='betting' && !(me()&&me().resting)){
     const z=zone.dataset.zone;
     const timer=setTimeout(()=>{
       suppressZoneClick=Date.now()+450;
@@ -1487,6 +1524,13 @@ function recordStats(){
   const mine=S.review.players.find(x=>x.id===S.meId);
   if(!mine) return;
   if(st.lastKey===key) return; st.lastKey=key;
+  if(mine.resting&&!mine.hands.length){ // 休息局分開記，不計損益/勝負/曲線/成就局數
+    st.restRounds=(st.restRounds||0)+1;
+    st.history.unshift({at:Date.now(),round:S.review.round,net:0,side:0,rest:true,
+      team:S.review.teamNet,balance:mine.balance});
+    st.history=st.history.slice(0,50);
+    saveStats(st); return;
+  }
   st.rounds++; st.net+=mine.net;
   const side=mine.rows.filter(r=>['pair','plus13','minus13','p213'].includes(r.zone))
     .reduce((a,r)=>a+r.profit,0);
@@ -1509,9 +1553,9 @@ function recordStats(){
 }
 function renderStats(){
   const st=loadStats();
-  if(!st||!st.rounds){ $('statsBody').innerHTML='<p class="note">尚無紀錄。打完一局後這裡會累積你的局數、損益曲線、邊注損益與成就，存在此瀏覽器，重開接續（換裝置不跟隨）。</p>'; return; }
-  let h='<table><tr><th>累計局數</th><th>總損益</th><th>邊注損益</th><th>勝/負局</th></tr><tr>'
-    +'<td>'+st.rounds+'</td><td class="'+(st.net>0?'win':st.net<0?'lose':'')+'">'+fmtS(st.net)+'</td>'
+  if(!st||(!st.rounds&&!st.restRounds)){ $('statsBody').innerHTML='<p class="note">尚無紀錄。打完一局後這裡會累積你的局數、損益曲線、邊注損益與成就，存在此瀏覽器，重開接續（換裝置不跟隨）。</p>'; return; }
+  let h='<table><tr><th>累計局數</th><th>休息局</th><th>總損益</th><th>邊注損益</th><th>勝/負局</th></tr><tr>'
+    +'<td>'+st.rounds+'</td><td>'+(st.restRounds||0)+'</td><td class="'+(st.net>0?'win':st.net<0?'lose':'')+'">'+fmtS(st.net)+'</td>'
     +'<td class="'+(st.sideNet>0?'win':st.sideNet<0?'lose':'')+'">'+fmtS(st.sideNet)+'</td>'
     +'<td>'+st.wins+' / '+st.losses+'</td></tr></table>';
   h+='<h3>損益曲線</h3><canvas id="statsCurve" width="560" height="110"></canvas>';
@@ -1519,7 +1563,7 @@ function renderStats(){
     +'" title="'+a[2]+'">'+a[1]+'</span>').join('')+'</div>';
   h+='<h3>最近紀錄</h3><table><tr><th>局</th><th>你的損益</th><th>邊注</th><th>全隊</th><th>餘額</th></tr>'
     +st.history.slice(0,12).map(x=>'<tr><td>第'+x.round+'局</td><td class="'
-      +(x.net>0?'win':x.net<0?'lose':'')+'">'+fmtS(x.net)+'</td><td>'+fmtS(x.side)
+      +(x.rest?'':x.net>0?'win':x.net<0?'lose':'')+'">'+(x.rest?'本局休息':fmtS(x.net))+'</td><td>'+(x.rest?'—':fmtS(x.side))
       +'</td><td>'+fmtS(x.team)+'</td><td>'+fmt(x.balance)+'</td></tr>').join('')+'</table>';
   h+='<button class="menuitem" onclick="if(confirm(\'清除個人統計與成就？\')){localStorage.removeItem(\'bj-stats\');renderStats();}">清除個人統計</button>';
   $('statsBody').innerHTML=h;
@@ -1894,7 +1938,7 @@ function settleSequence(){
   const m=me();if(!m)return;
   const r=S.review;
   const title=r?(r.dealerBj?'莊家 Blackjack':r.dealerTotal>21?'莊家爆牌！':'莊家 '+r.dealerTotal+' 點'):'本局結算';
-  const sub='全隊 '+(r?fmtS(r.teamNet):'')+' · 你 '+fmtS(m.lastNet);
+  const sub='全隊 '+(r?fmtS(r.teamNet):'')+' · 你 '+(m.resting&&!m.hands.length?'本局休息':fmtS(m.lastNet));
   if(animMode!=='off'){
     const b=$('banner');b.querySelector('.bt').textContent=title;
     b.querySelector('.bs').textContent=sub;b.classList.add('show');
