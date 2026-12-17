@@ -164,6 +164,15 @@ async function main() {
   }
   ok(!!opts._timedOut, '行動逾時情境已實際觸發');
   ok(host.state.round >= 2, '完整打完 ' + hands + ' 局，局數=' + host.state.round);
+  // 互動感：檯邊話事件（氣泡用，不進聊天頻道）＋跨局故事記憶
+  s = await host.poll();
+  ok(Array.isArray(s.talk) && s.talk.length > 0, '檯邊話事件已產生 ' + (s.talk || []).length + ' 則');
+  ok(s.talk.every(t => t.text && t.cat && t.pri >= 1 && t.pri <= 3 && t.seatId),
+    '檯邊話欄位齊全（text/cat/pri/seatId）');
+  ok(Object.keys(s.talkStats || {}).length >= 3,
+    '檯邊話多類觸發 ' + Object.keys(s.talkStats || {}).join(','));
+  ok(!s.chat.some(c => s.talk.some(t => t.text === c.text)), '電腦話不刷聊天頻道');
+  ok(s.story && s.story.totals && Object.keys(s.story.totals).length >= 3, '跨局故事記憶存房間狀態');
   // 轉房主 + 踢人
   await host.act('next').catch(() => {});
   await host.poll();
