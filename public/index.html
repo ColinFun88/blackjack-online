@@ -1458,7 +1458,7 @@ let sceneW=0,sceneH=0,sceneDpr=1,prerender=null;
 const flyers=[], pendingCards=new Map(), recentFx=new Map();
 const cam={s:1,x:0,y:0,ts:1,tx:0,ty:0};
 let displayBal=null, balAnim=null, prevSnap=null, settleHoldUntil=0;
-const handL={x:0,y:0,tx:0,ty:0,pose:'idle'}, handR={x:0,y:0,tx:0,ty:0,pose:'idle'};
+const handL={x:0,y:0,tx:0,ty:0,pose:'idle',rot:0}, handR={x:0,y:0,tx:0,ty:0,pose:'idle'};
 let handMode='idle', handModeUntil=0, fpsCount=0, fpsT=performance.now();
 window.__bjFps=0; window.__bjSceneReady=false;
 const easeIO=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
@@ -1587,18 +1587,36 @@ function shoePos(){return{x:sceneW-railW(sceneW)-54,y:80};}
 function trayPos(){return{x:sceneW/2,y:34};}
 function localCenter(el){
   if(!el)return{x:sceneW/2,y:sceneH/2};
-  let x=0,y=0,n=el;
-  while(n&&n.id!=='stage'){x+=n.offsetLeft||0;y+=n.offsetTop||0;n=n.offsetParent;}
-  return{x:x+el.offsetWidth/2,y:y+el.offsetHeight/2};
+  // 用實際渲染矩形反推舞台邏輯座標：offsetLeft/Top 不含 CSS transform，
+  // 中央座位 translateX(-50%)、座位 translate(-50%,-50%) 會被算偏（指牌歪到右下根因）。
+  const st=$('stage'),sr=st.getBoundingClientRect(),er=el.getBoundingClientRect();
+  const cx=er.left+er.width/2,cy=er.top+er.height/2;
+  const {w,h}=stageSize(),sc=stageScale||1;
+  let x,y;
+  if(stageRotated){ // rotate(90deg)：邏輯 +x -> 螢幕 +y，邏輯 +y -> 螢幕 -x
+    const dx=cx-(sr.left+sr.width/2),dy=cy-(sr.top+sr.height/2);
+    x=w/2+dy/sc; y=h/2-dx/sc;
+  }else{ x=(cx-sr.left)/sc; y=(cy-sr.top)/sc; }
+  // 牌桌層有鏡頭 transform（origin 50% 62%），canvas 與 DOM 同步套用，
+  // 反推回鏡頭前座標，繪製時才會落在元素正上方。
+  if(el.closest&&el.closest('#tableLayer')){
+    const ox=w*.5,oy=h*.62;
+    x=ox+(x-ox-cam.x)/cam.s; y=oy+(y-oy-cam.y)/cam.s;
+  }
+  return{x,y};
 }
 function seatCenter(id){
+  // 指牌/飛牌目標：當前行動手牌優先（本人中央座位即正中央手牌）
+  if(S&&S.phase==='playing'&&S.players[S.turnSeat]&&S.players[S.turnSeat].id===id){
+    const he=handEl(id,S.turnHand); if(he)return localCenter(he);
+  }
   if(S&&id===S.meId){const z=$('myZone');if(z&&z.style.display!=='none')return localCenter(z);
     return localCenter($('betZones'));}
   return localCenter(document.querySelector('[data-seat="'+id+'"]'));
 }
 // 荷官手（只留手掌/手腕/短袖口，原創 Canvas 繪製）
-function drawHand(c,x,y,flip,pose,alpha,scale){
-  c.save();c.translate(x,y);c.scale(flip*scale,scale);c.globalAlpha=alpha;
+function drawHand(c,x,y,flip,pose,alpha,scale,rot){
+  c.save();c.translate(x,y);if(rot)c.rotate(rot);c.scale(flip*scale,scale);c.globalAlpha=alpha;
   // 接觸影
   c.beginPath();c.ellipse(6,34,34,9,0,0,7);c.fillStyle='rgba(0,0,0,.35)';c.fill();
   // 袖口（短，收尾於手腕上方）
@@ -1851,7 +1869,7 @@ function sceneLoop(now){
   // 荷官手
   if(animMode!=='off'&&$('game').style.display!=='none'){
     const t=now/1000, sway=animMode==='full'?Math.sin(t*1.4)*3:0;
-    let lx=w/2-172,ly=30,rx=w/2+172,ry=30,lpose='idle',rpose='idle';
+    let lx=w/2-172,ly=30,rx=w/2+172,ry=30,lpose='idle',rpose='idle',lrot=0;
     const activeFly=flyers.find(f=>f.type==='card'&&now>=f.t0);
     if(handMode==='deal'&&activeFly){
       const p=flyerPos(activeFly,now);rx=p.x+16;ry=p.y-58;rpose='pinch';
@@ -1860,15 +1878,20 @@ function sceneLoop(now){
       lx=w/2-70;ly=44;rpose='push';rx=w/2+70;ry=44;lpose='push';
     }else if(S&&S.phase==='playing'&&S.players[S.turnSeat]&&animMode==='full'){
       const cur=seatCenter(S.players[S.turnSeat].id);
-      lx=Math.max(110,Math.min(w-110,cur.x-36));ly=Math.max(10,Math.min(h*.42,cur.y-150));lpose='point';
+      // 手停在目標手牌上方偏中央側，食指方向旋轉對準手牌中心
+      lx=Math.max(96,Math.min(w-96,cur.x+Math.max(-64,Math.min(64,(w/2-cur.x)*.28))));
+      ly=Math.max(16,Math.min(h*.46,cur.y-148));lpose='point';
+      lrot=Math.atan2(-(cur.x-lx),Math.max(24,cur.y-ly));
+      window.__bjPoint={target:{x:cur.x,y:cur.y},hand:{x:lx,y:ly},rot:lrot,
+        seat:S.players[S.turnSeat].id,me:S.players[S.turnSeat].id===S.meId};
       rx=w/2+172;ry=30+sway;
     }else{ly=30+sway;ry=30-sway;}
     if(handL.x===0){handL.x=lx;handL.y=ly;handR.x=rx;handR.y=ry;}
     const k=animMode==='simple'?.16:.085;
-    handL.x+=(lx-handL.x)*k;handL.y+=(ly-handL.y)*k;
+    handL.x+=(lx-handL.x)*k;handL.y+=(ly-handL.y)*k;handL.rot+=(lrot-handL.rot)*k;
     handR.x+=(rx-handR.x)*k;handR.y+=(ry-handR.y)*k;
     const hs=Math.max(1.0,Math.min(1.32,w/680));
-    drawHand(c,handL.x,handL.y,1,lpose,.97,hs);
+    drawHand(c,handL.x,handL.y,1,lpose,.97,hs,handL.rot);
     drawHand(c,handR.x,handR.y,-1,rpose,.97,hs);
   }
   // 飛行動畫
