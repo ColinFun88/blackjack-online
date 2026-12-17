@@ -231,6 +231,11 @@ const TALK = {
   storyTodayBest:['今天{name}贏最多，狀態最好','{name}是今天的大贏家','今天就數{name}最順','{name}今天籌碼堆最高','向今天贏最多的{name}看齊','{name}今天的手氣無人能擋'],
   storyTodayWorst:['今天{name}輸最多，大家陪他打回來','{name}今天比較辛苦，穩住','{name}今天運氣差了點','陪{name}慢慢打回來吧','{name}，今天先守住籌碼','低潮的{name}更需要冷靜'],
   storyCallback:['上一局{event}，這局繼續','剛才{event}，氣氛還在','上一局{name}{event}，印象深刻','{event}之後，這局更刺激了','接著上一局的氣勢打','上一局{event}，這局換我們'],
+  // 真人休息一局反應（依說話者個性分開；迷信是性格表現，不宣稱改變機率）
+  restAzhe:['轉運一下也好，{name}，看我表演','休息？行，氣勢我先扛著','{name}先喘口氣，這局我來推注','跳過一局換手氣，我懂','好，{name}觀戰，我衝了'],
+  restXiaolin:['休息是紀律，{name}做得對','跳過一局，節奏自己掌握','{name}先休息，穩住心態最重要','不打沒把握的局，很好','休息一局，下一局更冷靜'],
+  restMia:['{name}休息？感覺這局牌氣不對，躲得好','跳過這局，換個氣場再來','我也覺得這局怪怪的，{name}先休息','休息換運，下一局尾數見','{name}這是避開壞牌的直覺'],
+  restDatong:['休息？{name}你也太保守了吧','跳過一局？我就沒在休息的','{name}先看我追回來','休息能追回輸的嗎…我繼續打','好啦{name}休息，我幫你打莊家'],
 };
 const shortName = p => (p?p.name.replace('（電腦）',''):'隊友');
 function ensureTalk(room){
@@ -281,7 +286,7 @@ function createRoom(hostName){
     discard:[], buffer:[], burn:null, cutAnnounced:false, lastHand:false, pendingEvent:null,
     eventSeq:0, event:null, runningCount:0, seen:0, peeked:false,
     round:0, chat:[], history:[], dealer:[], turnSeat:-1, turnHand:0, turnDeadline:null,
-    deadline:null, nextAt:null, aiAt:0, paused:false, created:now(), review:null, goalLocked:null,
+    deadline:null, nextAt:null, aiAt:0, paused:false, created:now(), review:null, goalLocked:null, noBetWait:false,
     settings:{tableType:'shoe', hitSoft17:false, minBet:10, maxBet:5000, actionSec:30,
       allowTopup:true, aiFill:true, goal:'team', coop:'majority', teaching:false,
       csmFeed:26, selectiveHypothesis:false}};
@@ -296,6 +301,7 @@ function syncAI(room){
   while(ais.length<want){
     const idx=PERSONAS.findIndex(p=>!used.has(p.key));
     const ai=makeAI(idx>=0?idx:ais.length); used.add(ai.persona);
+    if(room.phase==='betting') ai.aiBetAt=now()+aiBetDelay(ai,ais.length);
     room.players.push(ai); ais.push(ai);
   }
   while(ais.length>want){ const ai=ais.pop(); room.players=room.players.filter(p=>p!==ai); }
@@ -335,12 +341,12 @@ function doFeed(room){
   room.event={id:++room.eventSeq,type:'fed',count:n,at:now()};
 }
 function newHand(room){
-  room.phase='betting'; room.dealer=[]; room.deadline=null; room.turnSeat=-1; room.review=null; room.goalLocked=null; room.peeked=false;
+  room.phase='betting'; room.dealer=[]; room.deadline=null; room.turnSeat=-1; room.review=null; room.goalLocked=null; room.peeked=false; room.noBetWait=false;
   // 結算收籌碼後注區清空；電腦依序重新下注（有節奏，不瞬間全出現），真人不自動沿用
   let aiIdx=0;
   for(const p of room.players){
     p.hands=[]; p.insurance=0; p.evenMoney=false; p.decisions=[];
-    p.bets=emptyBets(); p.ready=false;
+    p.bets=emptyBets(); p.ready=false; p.resting=false; // 休息只限一局，下一局自動恢復可下注
     if(p.isAI){ p.aiBetAt=now()+aiBetDelay(p,aiIdx); aiIdx++; }
   }
   talkStoryOpening(room);
@@ -388,11 +394,17 @@ function talkStoryOpening(room){
   }
 }
 function startDeal(room){
-  if(room.phase!=='betting') return;
-  for(const p of room.players) if(p.isAI&&p.aiBetAt){ p.aiBetAt=0; aiPlaceBets(room,p); }
+  if(room.phase!=='betting') return false;
+  // 尚未下注的電腦先完成下注決策（休息中的電腦維持休息）
+  for(const p of room.players) if(p.isAI&&!p.bets.main&&!p.resting){ p.aiBetAt=0; aiPlaceBets(room,p); }
+  const active=room.players.filter(p=>p.bets.main>0);
+  if(!active.length){
+    // 全桌真人休息且無電腦下注：不發牌、不空轉，等有人下注/取消休息或房主處理
+    room.noBetWait=true; room.deadline=null; return false;
+  }
+  room.noBetWait=false;
   room.goalLocked=room.settings.goal;
   room.deadline=null;
-  const active=room.players.filter(p=>p.bets.main>0);
   for(const p of room.players) p.hands = p.bets.main>0
     ? [{cards:[], bet:p.bets.main, doubled:false, split:false, fromAces:false, done:false, result:null, net:0}] : [];
   for(const p of active){ const c=draw(room); p.hands[0].cards.push(c); markSeen(room,c); }
@@ -409,6 +421,7 @@ function startDeal(room){
   if(up.r===1){ room.phase='insurance'; room.deadline=now()+INS_MS; aiInsurance(room); }
   else if(val(up)===10 && handVal(room.dealer).bj){ revealAndSettle(room); }
   else { if(val(up)===10) room.peeked=true; beginPlay(room); }
+  return true;
 }
 function aiInsurance(room){
   // 保險抉擇意見（Mia/大同優先發表感覺派意見）
@@ -736,7 +749,10 @@ function tick(room){
     for(const p of room.players)
       if(p.isAI&&p.aiBetAt&&t>=p.aiBetAt){ p.aiBetAt=0; aiPlaceBets(room,p); }
     const humans=room.players.filter(p=>!p.isAI);
-    if(humans.length && humans.every(p=>p.ready)) startDeal(room);
+    const someoneBet=room.players.some(p=>p.bets.main>0);
+    const aiPending=room.players.some(p=>p.isAI&&p.aiBetAt);
+    // 休息者 ready=true 視為已準備，不阻塞提前發牌；全桌無注時不空轉
+    if(humans.length && humans.every(p=>p.ready) && (someoneBet||aiPending||!room.noBetWait)) startDeal(room);
     else if(room.deadline && t>=room.deadline) startDeal(room);
   } else if(room.phase==='insurance'){
     const humans=room.players.filter(p=>!p.isAI&&p.hands.length);
@@ -793,7 +809,7 @@ function publicState(room, me){
   return {
     code:room.code, phase:room.phase, hostId:room.hostId, round:room.round,
     settings:room.settings, goalLocked:room.goalLocked, paused:room.paused,
-    deadline:room.deadline, turnDeadline:room.turnDeadline, serverNow:t,
+    deadline:room.deadline, turnDeadline:room.turnDeadline, serverNow:t, noBetWait:!!room.noBetWait,
     turnSeat:room.turnSeat, turnHand:room.turnHand,
     dealer:room.dealer.map((c,i)=> (i===1&&hideHole)?null:c),
     dealerTotal:hideHole?val(room.dealer[0]):(room.dealer.length?handVal(room.dealer).total:null),
@@ -868,11 +884,13 @@ const server=http.createServer(async (req,res)=>{
       switch(b.type){
         case 'bet': {
           if(room.phase!=='betting') return err('已封盤');
+          if(me.resting) return err('休息中，先取消休息再下注');
           const zone=b.zone, amt=Math.floor(Number(b.amount)||0);
           if(amt<=0) return err('金額錯誤');
           if(zone==='follow'){
             const target=room.players.find(p=>p.id===b.targetId);
             if(!target||target===me) return err('押隊友對象錯誤');
+            if(target.resting) return err('對方本局休息，無法押他');
             if(betTotal(me)+amt>me.balance) return err('餘額不足，可先加籌碼');
             me.bets.follow[target.id]=(me.bets.follow[target.id]||0)+amt;
           } else {
@@ -884,11 +902,12 @@ const server=http.createServer(async (req,res)=>{
             if(zone==='main'&&me.bets.main>=300){ const azhe=byPersona(room,'azhe');
               if(azhe) emitTalk(room,'azheFollow',azhe,{name:shortName(me)},1,.55,2); }
           }
-          me.ready=false;
+          me.ready=false; room.noBetWait=false;
           if(!room.deadline) room.deadline=now()+BET_MS; // 放第一注才倒數
           break; }
         case 'repeat': {
           if(room.phase!=='betting') return err('已封盤');
+          if(me.resting) return err('休息中，先取消休息再下注');
           const lb=me.lastBets;
           if(!lb||!(lb.main>0)) return err('上一局沒有下注可重複');
           // 複製上一局全部注額；餘額不足時等比縮減（向下取整到 10），押隊友對象不存在則略過該部分
@@ -903,7 +922,7 @@ const server=http.createServer(async (req,res)=>{
             pair:sc(lb.pair),plus13:sc(lb.plus13),minus13:sc(lb.minus13),p213:sc(lb.p213),follow:{}};
           for(const [tid,amt] of Object.entries(follow)) if(sc(amt)>0) me.bets.follow[tid]=sc(amt);
           while(betTotal(me)>me.balance&&me.bets.main>S.minBet) me.bets.main-=10;
-          me.ready=false;
+          me.ready=false; room.noBetWait=false;
           if(!room.deadline) room.deadline=now()+BET_MS;
           break; }
         case 'clear': if(room.phase!=='betting') return err('已封盤'); me.bets=emptyBets(); break;
@@ -912,6 +931,22 @@ const server=http.createServer(async (req,res)=>{
           if(b.zone==='follow'){ if(b.targetId) delete me.bets.follow[b.targetId]; }
           else if(['main','pair','plus13','minus13','p213'].includes(b.zone)) me.bets[b.zone]=0;
           else return err('下注區錯誤');
+          break; }
+        case 'rest': {
+          // 本人休息一局：退回全部已下注（主注/邊注/押隊友；注額未扣餘額，清空即退回），
+          // 本局不發牌；休息者視為已準備。發牌前可取消回到下注。
+          if(room.phase!=='betting') return err('已發牌，休息請等下一局下注階段');
+          if(b.resting===false){
+            me.resting=false; me.ready=false; room.noBetWait=false;
+          } else if(!me.resting){
+            me.bets=emptyBets(); me.resting=true; me.ready=true;
+            // 隊友檯邊話反應（依個性；每局第一位休息者必有反應，之後機率降低，不刷聊天）
+            const firstRest=room._restTalkRound!==room.round;
+            room._restTalkRound=room.round;
+            const sp=pickAI(room,null);
+            if(sp) emitTalk(room,'rest'+sp.persona[0].toUpperCase()+sp.persona.slice(1),
+              sp,{name:shortName(me)},2,firstRest?1:.35,1);
+          }
           break; }
         case 'ready': {
           if(room.phase==='betting'){
@@ -943,7 +978,8 @@ const server=http.createServer(async (req,res)=>{
           else if(b.mode==='reset') me.balance=10000;
           me.balance=Math.max(betTotal(me), r2(me.balance));
           break; }
-        case 'deal': if(!isHost) return err('只有房主可發牌'); startDeal(room); break;
+        case 'deal': if(!isHost) return err('只有房主可發牌');
+          if(!startDeal(room)) return err('全桌休息且無人下注，等有人下注或取消休息再發牌'); break;
         case 'next': if(!isHost) return err('只有房主可開下一局');
           if(room.phase==='settled') advanceAfterSettle(room); break;
         case 'skipEvent': // 任一玩家點按跳過洗牌/餵機動畫
