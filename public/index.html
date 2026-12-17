@@ -444,6 +444,22 @@ html,body{background:#04070f}
 #balanceBtn{font-size:10.5px;line-height:1.25;white-space:normal}
 #shoeBar{width:104px}
 #stage.compact #shoeBar{width:104px}
+/* ===== 互動感：檯邊話氣泡（座位名牌上方空桌布，同時最多2個、不擋牌） ===== */
+#bubbleLayer{position:absolute;inset:0;z-index:18;pointer-events:none}
+.bubble{position:absolute;width:max-content;max-width:128px;padding:5px 9px;border-radius:12px;
+ background:rgba(255,248,225,.97);color:#2a1e05;font-size:11px;font-weight:700;line-height:1.35;
+ border:1px solid rgba(168,127,36,.85);box-shadow:0 5px 14px rgba(0,0,0,.5);
+ transform:translate(-50%,-100%);text-align:center;animation:bubblePop .28s cubic-bezier(.2,1.5,.4,1)}
+.bubble::after{content:'';position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);
+ border:6px solid transparent;border-top-color:rgba(255,248,225,.97);border-bottom:none}
+.bubble.fade{opacity:0;transition:opacity .35s}
+.bubble.pos0{left:15.5%;top:calc(54% - 44px)}
+.bubble.pos1{left:29.5%;top:calc(63% - 46px)}
+.bubble.pos2{left:70.5%;top:calc(63% - 46px)}
+.bubble.pos3{left:84.5%;top:calc(54% - 44px)}
+@keyframes bubblePop{0%{transform:translate(-50%,-92%) scale(.7);opacity:0}
+ 100%{transform:translate(-50%,-100%) scale(1);opacity:1}}
+.seat .thinkdots{color:#ffe27a;font-weight:900;letter-spacing:1px}
 </style></head><body>
 <div id="stage">
 <div id="tableArc"></div>
@@ -458,6 +474,7 @@ html,body{background:#04070f}
  <button class="ghostbtn" onclick="goFullscreen()">全螢幕（隱藏網址列）</button>
  <div class="animrow"><span>方向</span><select id="orientSelLobby" onchange="setOrientMode(this.value)"><option value="portrait">直式鎖定（預設）</option><option value="follow">跟隨旋轉</option></select></div>
  <div class="animrow"><span>動畫</span><select id="animSelLobby" onchange="setAnimMode(this.value)"><option value="full">完整</option><option value="simple">簡化</option><option value="off">關閉</option></select></div>
+ <div class="animrow"><span>檯邊話</span><select id="talkSelLobby" onchange="setTalkFreq(this.value)"><option value="quiet">安靜</option><option value="normal">正常</option><option value="lively">熱鬧</option></select></div>
  <p id="lobbyMsg" style="color:#ffb3b3"></p>
  <p class="note">免費伺服器閒置約 15 分鐘會休眠，喚醒約 1 分鐘；重啟後房間消失需重新開房。</p>
 </div></div>
@@ -489,6 +506,7 @@ html,body{background:#04070f}
  <div id="betZones"></div>
  <div id="myZone"><div id="myHands"></div><div id="myInfo"></div></div>
  <div id="flyLayer"></div>
+ <div id="bubbleLayer"></div>
  </div>
  <div id="bottom">
   <div id="chipRow"></div>
@@ -627,7 +645,10 @@ async function createRoom(){try{const j=await api('/api/create',{name:$('nick').
   code=j.code;token=j.token;save();enter(j.state);toast('房間已建立，邀請碼 '+code);}catch(e){$('lobbyMsg').textContent=e.message;}}
 async function joinRoom(){try{const j=await api('/api/join',{code:$('joinCode').value.trim(),name:$('nick').value||'玩家'});
   code=j.code;token=j.token;save();enter(j.state);}catch(e){$('lobbyMsg').textContent=e.message;}}
-function enter(state){$('lobby').style.display='none';$('game').style.display='block';S=state;prevSnap=null;displayBal=null;buildScene();render();}
+function enter(state){$('lobby').style.display='none';$('game').style.display='block';S=state;prevSnap=null;displayBal=null;
+  if(typeof talkPrimed!=='undefined'){talkPrimed=false;talkSeen.clear();talkQueue.length=0;
+    for(const v of talkVisible.values())v.el.remove();talkVisible.clear();}
+  buildScene();render();}
 async function act(type,extra){try{const j=await api('/api/action',{code,token,type,...extra});S=j.state;render();}
   catch(e){toast(e.message);}}
 async function poll(){ if(!code||!token||!S) return;
@@ -736,16 +757,18 @@ function render(){
     const pos=ordered.length<=2?(idx===0?1:2):idx;
     const meta=p.isAI?(p.tag+(p.resting?'·休息':p.moodLabel&&p.moodLabel!=='冷靜'?'·'+p.moodLabel:''))
       :(p.online?'真人':'斷線中');
-    return '<div class="seat pos'+pos+(turn?' turn':'')+(p.online?'':' off')+'" data-seat="'+p.id+'">'
+    seatPosById[p.id]=pos;
+    const thinking=p.isAI&&(turn||(S.phase==='betting'&&!p.bets.main&&!p.resting));
+    return '<div class="seat pos'+pos+(turn?' turn':'')+(thinking?' thinking':'')+(p.online?'':' off')+'" data-seat="'+p.id+'">'
       +'<div class="plate"><span class="nm">'+(p.isHost?'👑 ':'')+escapeHtml(p.name.replace('（電腦）',''))
       +(p.ready&&S.phase==='betting'?' ✓':'')+'</span> <span class="meta">'+escapeHtml(meta)+'</span>'
-      +'<span class="bal">'+fmt(p.balance)+'</span></div>'
+      +'<span class="bal">'+fmt(p.balance)+'</span>'+(thinking?'<span class="thinkdots"></span>':'')+'</div>'
       +'<div class="handrow">'+(p.hands.length?p.hands.map((h,hi)=>handHTML(h,'small',turn&&hi===S.turnHand,p.id,hi)).join('')
-        :'<span class="waiting">'+(S.phase==='betting'?(p.bets.main?'已下注':'思考中'):'未下注')+'</span>')+'</div>'
+        :'<span class="waiting">'+(S.phase==='betting'?(p.bets.main?'已下注':p.resting?'休息中':'思考中'):'未下注')+'</span>')+'</div>'
       +'<div class="betline">'+betLine(p)+'</div></div>';
   };
   $('seats').innerHTML=ordered.map(seatHTML).join('');
-    +'<div style="flex:1"></div>'+right.map(seatHTML).join('');
+  ingestTalk();
   // 我的手牌 / 下注區
   const betting=S.phase==='betting';
   $('betZones').style.display=betting?'flex':'none';
@@ -874,6 +897,65 @@ function renderChat(){ $('chatLog').innerHTML=S.chat.map(c=>'<div><b>'+escapeHtm
   $('chatLog').scrollTop=99999; }
 function sendChat(){const v=$('chatInput').value.trim();if(v){act('chat',{text:v});$('chatInput').value='';}}
 function quickChat(t){act('chat',{text:t});}
+// ---------- 互動感：檯邊話氣泡佇列（同時最多2個、同側相鄰座位不同時、不刷聊天頻道） ----------
+let talkFreq=localStorage.getItem('bj-talk')||'normal';
+function setTalkFreq(v){ talkFreq=v; localStorage.setItem('bj-talk',v);
+  const a=$('talkSelLobby'); if(a)a.value=v; }
+{ const a=$('talkSelLobby'); if(a)a.value=talkFreq; }
+const seatPosById={};
+const talkSeen=new Set(); let talkPrimed=false;
+const talkQueue=[]; const talkVisible=new Map(); // seatId -> {el,pos}
+const talkShownLog=[];
+function talkMinPri(){ return talkFreq==='quiet'?3:talkFreq==='lively'?1:2; }
+function ingestTalk(){
+  if(!S||!Array.isArray(S.talk)) return;
+  if(!talkPrimed){ talkPrimed=true; for(const t of S.talk) talkSeen.add(t.id); return; }
+  for(const t of S.talk){
+    if(talkSeen.has(t.id)) continue; talkSeen.add(t.id);
+    if(t.pri<talkMinPri()) continue;
+    if(seatPosById[t.seatId]==null) continue;
+    talkQueue.push(t);
+  }
+  while(talkQueue.length>5){ // 佇列上限：先丟低優先級舊訊息
+    let drop=0; for(let i=1;i<talkQueue.length;i++) if(talkQueue[i].pri<talkQueue[drop].pri) drop=i;
+    talkQueue.splice(drop,1);
+  }
+  pumpTalk();
+}
+function talkConflict(pos){
+  for(const v of talkVisible.values()){
+    if(v.pos===pos) return true;
+    if((pos<=1&&v.pos<=1)||(pos>=2&&v.pos>=2)) return true; // 同側相鄰避免氣泡相碰
+  }
+  return false;
+}
+function pumpTalk(){
+  const layer=$('bubbleLayer'); if(!layer) return;
+  while(talkVisible.size<2&&talkQueue.length){
+    const idx=talkQueue.findIndex(t=>seatPosById[t.seatId]!=null&&!talkConflict(seatPosById[t.seatId]));
+    if(idx<0) break;
+    const t=talkQueue.splice(idx,1)[0];
+    showBubble(t,seatPosById[t.seatId]);
+  }
+}
+function showBubble(t,pos){
+  const layer=$('bubbleLayer');
+  const el=document.createElement('div');
+  el.className='bubble pos'+pos; el.textContent=t.text; el.dataset.cat=t.cat||'';
+  layer.appendChild(el);
+  talkVisible.set(t.seatId,{el,pos});
+  talkShownLog.push({cat:t.cat,text:t.text,persona:t.persona,pos});
+  const hold=talkFreq==='quiet'?3200:talkFreq==='lively'?2400:2700;
+  setTimeout(()=>{ el.classList.add('fade');
+    setTimeout(()=>{ el.remove(); talkVisible.delete(t.seatId); pumpTalk(); },360);
+  },hold);
+}
+// 驗證用：強制顯示氣泡（滿載重疊檢查）與狀態查詢
+window.__bjShowTalk=(seatId,text)=>{ const pos=seatPosById[seatId];
+  if(pos==null||talkConflict(pos)) return false;
+  showBubble({seatId,text:text||'測試氣泡',cat:'__test'},pos); return true; };
+window.__bjTalkState=()=>({freq:talkFreq,visible:talkVisible.size,queue:talkQueue.length,
+  shown:talkShownLog.slice(),posById:{...seatPosById}});
 function renderMenu(){
   const s=S.settings; let h='';
   h+='<p class="note">房間邀請碼 <b style="color:#ffe27a;font-size:18px">'+S.code+'</b>　<button class="act" onclick="copyInvite()">複製邀請連結</button></p>';
@@ -885,6 +967,11 @@ function renderMenu(){
     +'<option value="portrait"'+(orientMode==='portrait'?' selected':'')+'>直式鎖定（預設）</option>'
     +'<option value="follow"'+(orientMode==='follow'?' selected':'')+'>跟隨旋轉</option></select></div>';
   h+='<p class="note">直式鎖定：版面固定以直式呈現，手機轉橫不重排；點 ⛶ 全螢幕可隱藏網址列並嘗試鎖定方向。</p>';
+  h+='<div class="setrow"><span>檯邊話頻率</span><select onchange="setTalkFreq(this.value)">'
+    +'<option value="quiet"'+(talkFreq==='quiet'?' selected':'')+'>安靜（只大事件）</option>'
+    +'<option value="normal"'+(talkFreq==='normal'?' selected':'')+'>正常（預設）</option>'
+    +'<option value="lively"'+(talkFreq==='lively'?' selected':'')+'>熱鬧（全開）</option></select></div>';
+  h+='<p class="note">電腦檯邊話只以氣泡顯示、不進聊天頻道；迷信與氣勢是性格表現，不改變機率，檢查與覆盤以數學標示為準。</p>';
   h+='<p class="note">戰局目標：'+GOALS[S.goalLocked||s.goal]+(S.goalLocked?'（本局已鎖定）':'')
     +' · 電腦配合度：'+COOPS[s.coop]+' · 限紅 '+s.minBet+'–'+fmt(s.maxBet)
     +' · 行動時限 '+s.actionSec+' 秒</p>';
@@ -1908,6 +1995,16 @@ function sceneLoop(now){
   const tf='translate('+cam.x.toFixed(1)+'px,'+cam.y.toFixed(1)+'px) scale('+cam.s.toFixed(4)+')';
   const layer=$('tableLayer');if(layer)layer.style.transform=tf;
   scene.style.transform=tf;
+  // 思考中名牌呼吸光＋小指示（逐幀驅動，poll 重渲染不重啟相位）
+  if(S&&$('game').style.display!=='none'){
+    const pulse=.5+.5*Math.sin(now/380);
+    document.querySelectorAll('.seat.thinking .plate').forEach(pl=>{
+      pl.style.boxShadow='0 0 '+(8+pulse*14).toFixed(1)+'px rgba(255,226,122,'+(.35+pulse*.55).toFixed(2)+')';
+      pl.style.borderColor='rgba(255,226,122,'+(.6+pulse*.4).toFixed(2)+')';
+    });
+    const dots=' '+'·'.repeat(1+Math.floor(now/420)%3);
+    document.querySelectorAll('.seat.thinking .thinkdots').forEach(d=>{ if(d.textContent!==dots)d.textContent=dots; });
+  }
   // 餘額滾動
   if(balAnim){
     const t=Math.min(1,(now-balAnim.t0)/balAnim.dur);
