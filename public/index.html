@@ -92,6 +92,12 @@ button{font-family:inherit;cursor:pointer}
 .panel input,.panel select{padding:8px;border-radius:8px;border:1px solid #d4af37;background:#0a2e22;color:#fff;font-size:14px}
 .menuitem{display:block;width:100%;text-align:left;padding:11px;margin:6px 0;border-radius:10px;border:1px solid #d4af3755;background:#0d3a2b;color:#f5ecd7;font-size:15px}
 .setrow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0;font-size:14px}
+.audrow{display:flex;align-items:center;gap:10px;margin:10px 0;font-size:14px}
+.audrow .audlab{flex:0 0 64px;font-weight:700}
+.audrow input[type=range]{flex:1;min-width:0;height:32px;accent-color:#e8c96a}
+.audrow .audpct{flex:0 0 44px;text-align:right;color:#ffe27a;font-variant-numeric:tabular-nums}
+.audrow .audmute{flex:0 0 64px}
+.audrow .aud-muted{border-color:#ff8f8f;color:#ffb3b3}
 #chatLog{height:170px;overflow:auto;font-size:13px;margin-bottom:8px}
 #chatLog div{margin:3px 0}
 #toast{position:absolute;top:50px;left:50%;transform:translateX(-50%);padding:8px 16px;z-index:60;display:none;font-size:14px;max-width:92%}
@@ -470,6 +476,12 @@ html,body{background:#04070f}
 @keyframes bubblePop{0%{transform:translate(-50%,-92%) scale(.7);opacity:0}
  100%{transform:translate(-50%,-100%) scale(1);opacity:1}}
 .seat .thinkdots{color:#ffe27a;font-weight:900;letter-spacing:1px}
+/* ===== 音樂分軌：右窄列在 390 邏輯高內完整容納（設定鈕不可被擠出） ===== */
+#stage #topbar{gap:3px;padding:4px}
+#stage #topbar .tbtn{flex:none;padding:3px 2px}
+#stage #status{flex:0 1 auto;min-height:0;max-height:50px;overflow:hidden}
+#stage #plaque{flex:none;line-height:1.3}
+#stage #balanceBtn{flex:none}
 </style></head><body>
 <div id="stage">
 <div id="tableArc"></div>
@@ -498,7 +510,7 @@ html,body{background:#04070f}
   <button class="tbtn glass" onclick="openPanel('reviewPanel')">覆盤</button>
   <button class="tbtn glass" onclick="openPanel('statsPanel')">統計</button>
   <button class="tbtn glass" onclick="openPanel('chatPanel')">聊天</button>
-  <button class="tbtn glass" id="soundBtn" onclick="toggleSound()">音效開</button>
+  <button class="tbtn glass" id="soundBtn" onclick="toggleSound()">聲音開</button>
   <button class="tbtn glass" onclick="goFullscreen()">⛶</button>
   <button class="tbtn glass" id="balanceBtn" onclick="openPanel('topupPanel')"></button>
   <button class="tbtn glass" onclick="openPanel('menuPanel')">目標</button>
@@ -570,7 +582,7 @@ const CHIPS=[[10,'#2471a3'],[50,'#229954'],[100,'#111'],[500,'#7d3c98'],[1000,'#
 const GOALS={personal:'個人EV最大',team:'全隊總損益',survival:'團隊存活優先',conserve:'守資金/降波動',chase:'追趕目標',protect:'保護關鍵隊友',training:'決策訓練',research:'回收模式研究'};
 const COOPS={autonomous:'自主',majority:'多數配合',obey:'完全服從'};
 let code=localStorage.getItem('bj-code'), token=localStorage.getItem('bj-token');
-let S=null, selChip=100, soundOn=localStorage.getItem('bj-sound')!=='0', lastPhase='', lastRound=-1;
+let S=null, selChip=100, lastPhase='', lastRound=-1;
 $('nick').value=localStorage.getItem('bj-nick')||'';
 const roomParam=new URLSearchParams(location.search).get('room');
 if(roomParam) $('joinCode').value=roomParam.replace(/\D/g,'').slice(0,6);
@@ -682,12 +694,6 @@ function copyInvite(){
   else if(navigator.clipboard){navigator.clipboard.writeText(text).then(()=>toast('邀請連結已複製'));}
   else toast('邀請碼 '+code);
 }
-function toggleSound(){soundOn=!soundOn;localStorage.setItem('bj-sound',soundOn?'1':'0');render();}
-function beep(f,d){ if(!soundOn) return; try{
-  const ctx=beep.ctx||(beep.ctx=new (window.AudioContext||window.webkitAudioContext)());
-  const o=ctx.createOscillator(),g=ctx.createGain(); o.frequency.value=f; o.type='sine';
-  g.gain.setValueAtTime(.12,ctx.currentTime); g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+d);
-  o.connect(g).connect(ctx.destination); o.start(); o.stop(ctx.currentTime+d);}catch(e){} }
 function cardHTML(c,cls,key){ const hid=key&&pendingCards.has(key)&&performance.now()<pendingCards.get(key)?' deal-hidden':'';
   const flip=key&&recentFx.has('flip'+key)&&performance.now()-recentFx.get('flip'+key)<900?' flip-in':'';
   if(!c) return '<div class="card back '+(cls||'')+hid+'"></div>';
@@ -753,7 +759,8 @@ function render(){
   else if(S.phase==='feeding') status='棄牌回收中…';
   $('status').textContent=status;
   $('balanceBtn').innerHTML='餘額<br>'+fmt(displayBal==null?m.balance:displayBal);
-  $('soundBtn').textContent=soundOn?'音效開':'靜音';
+  $('soundBtn').textContent=audioPrefs.masterMute?'靜音':'聲音開';
+  updateMusicStage();
   // 莊家
   $('dealerCards').innerHTML=S.dealer.map((c,ci)=>cardHTML(c,'','d'+ci)).join('')||'<div class="note">等待發牌</div>';
   $('dealerPts').textContent=S.dealer.length?S.dealerTotal+(S.dealer[1]?'':' + ?'):'';
@@ -823,7 +830,9 @@ function render(){
   if($('checkPanel').classList.contains('open')) renderCheck();
   if($('reviewPanel').classList.contains('open')) renderReview();
   if($('chatPanel').classList.contains('open')) renderChat();
-  if($('menuPanel').classList.contains('open')) renderMenu();
+  if($('menuPanel').classList.contains('open')&&Date.now()>menuHoldUntil
+    &&!(document.activeElement&&$('menuBody').contains(document.activeElement)
+      &&/INPUT|SELECT/.test(document.activeElement.tagName))) renderMenu();
   if($('statsPanel').classList.contains('open')) renderStats();
 }
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
@@ -918,12 +927,12 @@ function placeFollow(id){ if(me()&&me().resting){ toast('休息中，先取消�
   if(chipEl)flyChips(localCenter(chipEl),seatCenter(id),1,fmt(selChip),'#9fd8ff',0);
   act('bet',{zone:'follow',targetId:id,amount:selChip}); }
 async function topup(mode,amount){ await act('topup',{mode,amount}); closePanels(); }
-function openPanel(id){ closePanels(); $(id).classList.add('open');
+function openPanel(id){ closePanels(); $(id).classList.add('open'); updateMusicStage();
   if(id==='menuPanel')renderMenu(); if(id==='checkPanel')renderCheck();
   if(id==='reviewPanel')renderReview(); if(id==='chatPanel')renderChat(); if(id==='statsPanel')renderStats();
   if(id==='topupPanel'){const m=me();$('topupInfo').textContent='目前餘額 '+fmt(m.balance)
     +(S.settings.allowTopup||isHost()?'':'（房主已關閉隊友自行加碼）');} }
-function closePanels(){document.querySelectorAll('.panel').forEach(p=>p.classList.remove('open'));}
+function closePanels(){document.querySelectorAll('.panel').forEach(p=>p.classList.remove('open')); updateMusicStage();}
 function renderChat(){ $('chatLog').innerHTML=S.chat.map(c=>'<div><b>'+escapeHtml(c.name)+'：</b>'
   +escapeHtml(c.text)+'</div>').join('')||'<div class="note">還沒有訊息</div>';
   $('chatLog').scrollTop=99999; }
@@ -991,6 +1000,7 @@ window.__bjTalkState=()=>({freq:talkFreq,visible:talkVisible.size,queue:talkQueu
 function renderMenu(){
   const s=S.settings; let h='';
   h+='<p class="note">房間邀請碼 <b style="color:#ffe27a;font-size:18px">'+S.code+'</b>　<button class="act" onclick="copyInvite()">複製邀請連結</button></p>';
+  h+=audioMenuHTML();
   h+='<div class="setrow"><span>動畫質感</span><select id="animSelMenu" onchange="setAnimMode(this.value)">'
     +'<option value="full"'+(animMode==='full'?' selected':'')+'>完整</option>'
     +'<option value="simple"'+(animMode==='simple'?' selected':'')+'>簡化</option>'
@@ -1502,7 +1512,7 @@ function renderEventOverlay(){
     if(S.event.type==='fed') toast('棄牌已回收（'+S.event.count+' 張進緩衝）');
   }
 }
-function shuffleSound(){ if(!soundOn)return;
+function shuffleSound(){
   [0,180,360,560,780].forEach(d=>setTimeout(()=>noiseBurst(.14,1800,.10,'bandpass'),d)); }
 // ---- 個人統計 / 歷史 / 成就（localStorage）----
 const ACH=[
@@ -1852,18 +1862,365 @@ function flyChips(from,to,n,label,labelColor,delay){
   for(let i=0;i<n;i++)addFlyer({type:'chip',from,to,delay:(delay||0)+i*110,dur:720,
     color:cols[i%4],arc:56,label:i===0?label:null,labelColor});
 }
-// 音效：塑膠籌碼聲 vs 結算金幣聲
+// ===== 背景音樂 + 音量分軌（WebAudio 即時生成、無錄音檔；各玩家獨立、不同步）=====
+// Rhodes 風電鋼琴（多諧波衰減包絡）＋貝斯（音域拉高適手機喇叭）＋刷鼓（濾波噪音輕刷）
+// ＋生成式殘響＋整體限幅器防爆音。三曲風共用同一引擎換參數；4 組和弦進行輪替、
+// 旋律片段隨機組合不連續重複、每幾分鐘換組。階段分層與結算 ducking 見 updateMusicStage/duckMusic。
+const AUDIO_STYLES={
+ jazz:{name:'爵士酒廊',bpm:80,swing:.62,brush:1,bass:'walk',verb:.16,melodyMul:1},
+ bossa:{name:'Bossa 輕快',bpm:96,swing:.50,brush:.55,bass:'bossa',verb:.12,melodyMul:.9},
+ piano:{name:'深夜鋼琴',bpm:58,swing:.56,brush:0,bass:'sparse',verb:.30,melodyMul:.8}};
+const CHORD_TONES={m9:[3,7,10,14],dom13:[4,10,14,21],maj9:[4,7,11,14],m7b5:[3,6,10,14],dom7alt:[4,10,13,20]};
+const CHORD_SCALE={m9:[0,2,3,5,7,9,10,12,14],dom13:[0,2,4,6,7,9,10,12,14],
+ maj9:[0,2,4,6,7,9,11,12,14],m7b5:[0,2,3,5,6,8,10,12],dom7alt:[0,1,3,4,6,8,10,12,13]};
+// 4 組進行（每組 4 小節 ii–V–I–vi 等）：[根音 MIDI, 和弦類型]
+const PROGRESSIONS=[
+ [[43,'m9'],[48,'dom13'],[41,'maj9'],[38,'m9']],    // Gm9 – C13 – Fmaj9 – Dm9
+ [[48,'m9'],[53,'dom13'],[46,'maj9'],[43,'m9']],    // Cm9 – F13 – Bbmaj9 – Gm9
+ [[38,'m9'],[43,'dom13'],[48,'maj9'],[45,'dom7alt']],// Dm9 – G13 – Cmaj9 – A7alt
+ [[45,'m9'],[47,'m7b5'],[52,'dom7alt'],[45,'m9']]]; // Am9 – Bm7♭5 – E7alt – Am9
+// 旋律片段：[八分音符步, 音階級數位移, 長度步]，隨機組合、不連續重複同一片段
+const MOTIFS=[
+ [[0,0,2],[3,1,1],[4,2,3]],[[2,2,1],[3,1,1],[4,0,2],[7,-1,1]],
+ [[0,2,3],[4,1,1],[5,0,2]],[[1,0,1],[2,1,1],[4,2,2],[6,1,2]],
+ [[4,0,2],[6,1,1],[7,2,1]],[[0,-1,2],[2,0,2],[5,1,3]],
+ [[3,2,2],[6,1,2]],[[0,1,1],[1,0,1],[2,-1,2],[4,0,3]],
+ [[2,0,2],[4,-1,1],[5,0,1],[6,1,2]],[[0,2,2],[2,1,2],[4,0,4]]];
+const COMP_PATTERNS={jazz:[[0,3],[2,5],[3,6],[0,5],[2,6]],
+ bossa:[[0,3,6],[2,5],[0,3],[3,6]],piano:[[0],[0,4],[0]]};
+// 階段分層：下注最輕（偶有旋律）、行動只和弦律動（無旋律）、結算中等
+const PHASE_MUSIC={betting:{gain:.52,melody:.5},insurance:{gain:.6,melody:.35},
+ playing:{gain:.85,melody:0},dealer:{gain:.85,melody:0},settled:{gain:.7,melody:.45},
+ shuffling:{gain:.5,melody:.25},feeding:{gain:.5,melody:.25}};
+let audioPrefs=(()=>{ const d={master:.9,music:.4,sfx:1,masterMute:false,musicMute:false,
+   sfxMute:localStorage.getItem('bj-sound')==='0',style:'jazz'};
+  try{ const p=JSON.parse(localStorage.getItem('bj-audio-v1')); if(p)Object.assign(d,p); }catch(e){}
+  if(!AUDIO_STYLES[d.style])d.style='jazz'; return d; })();
+function saveAudioPrefs(){ try{localStorage.setItem('bj-audio-v1',JSON.stringify(audioPrefs));}catch(e){} }
+let AC=null; // {ctx,master,musicUser,musicStage,musicDuck,musicFade,sfx,noiseBuf,verbWet}
+let audioStarted=false, schedTimer=0, nextStepTime=0, stepInBar=0, barCount=0;
+let progIdx=Math.floor(Math.random()*PROGRESSIONS.length), groupStartAt=Date.now();
+let barPlan=null, lastMotif=-1, lastMelodyMidi=74, notesScheduled=0;
+let stageFactor=.6, duckMin=1, lastDuckAt=0, previewUntil=0, hiddenSuspended=false;
+const midiHz=m=>440*Math.pow(2,(m-69)/12);
+function curBpm(){ const off=[-2,1,3,-3][progIdx%4]; return AUDIO_STYLES[audioPrefs.style].bpm+off; }
+function ensureAudio(){
+  if(AC) return AC;
+  const ctx=new (window.AudioContext||window.webkitAudioContext)();
+  const limiter=ctx.createDynamicsCompressor(); // 整體限幅器防爆音
+  limiter.threshold.value=-12; limiter.knee.value=6; limiter.ratio.value=20;
+  limiter.attack.value=.003; limiter.release.value=.25;
+  const safety=ctx.createGain(); safety.gain.value=.95;
+  limiter.connect(safety).connect(ctx.destination);
+  const master=ctx.createGain(); master.connect(limiter);
+  const sfx=ctx.createGain(); sfx.connect(master);
+  const musicFade=ctx.createGain(); musicFade.gain.value=0; musicFade.connect(master);
+  const musicDuck=ctx.createGain(); musicDuck.connect(musicFade);
+  const musicStage=ctx.createGain(); musicStage.gain.value=stageFactor; musicStage.connect(musicDuck);
+  const musicUser=ctx.createGain(); musicUser.connect(musicStage);
+  const musicIn=ctx.createGain(); musicIn.connect(musicUser);
+  // 生成式殘響：指數衰減噪音脈衝（無錄音檔）
+  const verb=ctx.createConvolver(), vlen=Math.floor(ctx.sampleRate*1.9);
+  const vbuf=ctx.createBuffer(2,vlen,ctx.sampleRate);
+  for(let ch=0;ch<2;ch++){ const d=vbuf.getChannelData(ch);
+    for(let i=0;i<vlen;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/vlen,2.6); }
+  verb.buffer=vbuf;
+  const verbWet=ctx.createGain(); verbWet.gain.value=AUDIO_STYLES[audioPrefs.style].verb;
+  musicIn.connect(verb); verb.connect(verbWet); verbWet.connect(musicUser);
+  const nlen=ctx.sampleRate*2, noiseBuf=ctx.createBuffer(1,nlen,ctx.sampleRate);
+  const nd=noiseBuf.getChannelData(0);
+  for(let i=0;i<nlen;i++)nd[i]=Math.random()*2-1;
+  AC={ctx,master,musicIn,musicUser,musicStage,musicDuck,musicFade,sfx,noiseBuf,verbWet};
+  applyAudioPrefs(0);
+  return AC;
+}
+function effMusicGain(){ return (audioPrefs.musicMute&&Date.now()>previewUntil)?0:audioPrefs.music; }
+function applyAudioPrefs(ramp){
+  const btn=$('soundBtn');
+  if(btn)btn.textContent=audioPrefs.masterMute?'靜音':'聲音開';
+  if(!AC)return;
+  const t=AC.ctx.currentTime, r=ramp==null?.15:ramp;
+  const set=(node,v)=>{ node.gain.cancelScheduledValues(t);
+    node.gain.setTargetAtTime(Math.max(0,Math.min(1,v)),t,Math.max(.01,r/3)); };
+  set(AC.master,audioPrefs.masterMute?0:audioPrefs.master);
+  set(AC.musicUser,effMusicGain());
+  set(AC.sfx,audioPrefs.sfxMute?0:audioPrefs.sfx);
+  AC.verbWet.gain.setTargetAtTime(AUDIO_STYLES[audioPrefs.style].verb,t,.2);
+}
+function startAudio(){ // 首次觸控：建立/喚醒 AudioContext，音樂淡入
+  try{
+    ensureAudio();
+    if(AC.ctx.state==='suspended'&&!document.hidden)AC.ctx.resume();
+    if(!audioStarted){
+      audioStarted=true; barCount=0; stepInBar=0; groupStartAt=Date.now();
+      nextStepTime=AC.ctx.currentTime+.08;
+      schedTimer=setInterval(schedulerTick,90);
+    }
+    if(!document.hidden){ const t=AC.ctx.currentTime;
+      AC.musicFade.gain.cancelScheduledValues(t);
+      AC.musicFade.gain.setTargetAtTime(1,t,.8); } // 約 2.5 秒淡入
+    updateMusicStage();
+  }catch(e){}
+}
+['pointerdown','keydown','touchstart'].forEach(ev=>
+  document.addEventListener(ev,()=>startAudio(),{passive:true}));
+document.addEventListener('visibilitychange',()=>{ // 切背景自動降低並暫停，回前景淡回
+  if(!AC)return;
+  const t=AC.ctx.currentTime;
+  if(document.hidden){
+    AC.musicFade.gain.cancelScheduledValues(t);
+    AC.musicFade.gain.setTargetAtTime(0,t,.12);
+    setTimeout(()=>{ if(document.hidden&&AC&&AC.ctx.state==='running'){
+      hiddenSuspended=true; AC.ctx.suspend(); } },350);
+  }else if(hiddenSuspended){
+    hiddenSuspended=false; AC.ctx.resume();
+    AC.musicFade.gain.cancelScheduledValues(t);
+    AC.musicFade.gain.setTargetAtTime(1,t,.5);
+  }
+});
+function phaseMusic(){
+  if(!S||$('game').style.display==='none')return{gain:.6,melody:.55}; // 大廳
+  return PHASE_MUSIC[S.phase]||{gain:.65,melody:.3};
+}
+function updateMusicStage(){ // 階段分層＋檢查抽屜打開壓低一半
+  let f=phaseMusic().gain;
+  const checkEl=$('checkPanel');
+  if(checkEl&&checkEl.classList.contains('open'))f*=.5;
+  if(Date.now()<previewUntil)f=Math.max(f,.85);
+  stageFactor=f;
+  if(AC){ const t=AC.ctx.currentTime;
+    AC.musicStage.gain.cancelScheduledValues(t);
+    AC.musicStage.gain.setTargetAtTime(f,t,.25); }
+}
+function duckMusic(holdMs){ // 結算橫幅/飛籌碼時壓低音樂，讓金幣聲突出
+  if(!AC)return;
+  lastDuckAt=Date.now();
+  const t=AC.ctx.currentTime,g=AC.musicDuck.gain;
+  g.cancelScheduledValues(t); g.setTargetAtTime(.22,t,.05);
+  g.setTargetAtTime(1,t+(holdMs||2200)/1000,.45);
+}
+let previewWas=false;
+function schedulerTick(){
+  if(!AC||AC.ctx.state!=='running')return;
+  if(previewWas&&Date.now()>previewUntil){ previewWas=false;
+    applyAudioPrefs(); updateMusicStage(); syncAudioUI(); }
+  if(Date.now()<previewUntil)previewWas=true;
+  if(nextStepTime<AC.ctx.currentTime-.2)nextStepTime=AC.ctx.currentTime+.05; // 防暫停後落後爆排
+  if(AC.musicDuck.gain.value<duckMin)duckMin=AC.musicDuck.gain.value;
+  const ahead=AC.ctx.currentTime+.38;
+  let guard=0;
+  while(nextStepTime<ahead&&guard++<64){
+    scheduleStep(stepInBar,nextStepTime);
+    const stepDur=60/curBpm()/2;
+    nextStepTime+=stepDur; stepInBar++;
+    if(stepInBar>=8){ stepInBar=0; barCount++;
+      if(barCount%4===0&&Date.now()-groupStartAt>140000){ // 每幾分鐘換一組進行
+        let n; do{n=Math.floor(Math.random()*PROGRESSIONS.length);}while(n===progIdx);
+        progIdx=n; groupStartAt=Date.now(); } }
+  }
+}
+function planBar(chord){
+  const st=AUDIO_STYLES[audioPrefs.style], pm=phaseMusic();
+  const comp=COMP_PATTERNS[audioPrefs.style][
+    Math.floor(Math.random()*COMP_PATTERNS[audioPrefs.style].length)];
+  let motif=null;
+  if(Math.random()<pm.melody*st.melodyMul){
+    let mi; do{mi=Math.floor(Math.random()*MOTIFS.length);}while(mi===lastMotif);
+    lastMotif=mi; motif=MOTIFS[mi];
+  }
+  return{chord,comp,motif,melodyAt:Object.fromEntries((motif||[]).map(n=>[n[0],n]))};
+}
+function scheduleStep(step,gridTime){
+  const st=AUDIO_STYLES[audioPrefs.style], beat=60/curBpm();
+  const t=gridTime+(step%2?(st.swing-.5)*beat:0); // swing：奇數八分延後
+  const prog=PROGRESSIONS[progIdx], chord=prog[barCount%4], nextChord=prog[(barCount+1)%4];
+  if(step===0)barPlan=planBar(chord);
+  const [root,type]=chord;
+  // 貝斯（根音拉高一個八度適手機喇叭，附諧波）
+  if(st.bass==='walk'&&step%2===0){
+    const seq=[root+12,root+19,root+24,approachNote(root,nextChord[0])];
+    bassNote(seq[step/2],t,beat*.92,step===0?.30:.24);
+  }else if(st.bass==='bossa'){
+    if(step===0)bassNote(root+12,t,beat*1.4,.28);
+    else if(step===3)bassNote(root+19,t,beat*.9,.24);
+    else if(step===6)bassNote(root+12,t,beat*.9,.22);
+  }else if(st.bass==='sparse'){
+    if(step===0)bassNote(root+12,t,beat*3.4,.26);
+    else if(step===4&&Math.random()<.55)bassNote(root+19,t,beat*1.8,.18);
+  }
+  // Rhodes 和弦伴奏（rootless voicing，置於中音域）
+  if(barPlan&&barPlan.comp.includes(step)){
+    let base=root+12; while(base+CHORD_TONES[type][0]<55)base+=12;
+    while(base+CHORD_TONES[type][0]>63)base-=12;
+    const vel=audioPrefs.style==='piano'?.13:.15;
+    CHORD_TONES[type].forEach((iv,i)=>
+      rhodesNote(base+iv,t+(audioPrefs.style==='piano'?i*.07:i*.012),
+        audioPrefs.style==='piano'?beat*3.6:beat*1.9,vel));
+  }
+  // 刷鼓：濾波噪音輕刷（2、4 拍重，鬼音輕）
+  if(st.brush>0){
+    if(audioPrefs.style==='bossa')brushHit(t,(step%4===0?.030:.016)*st.brush,6500);
+    else if(step===2||step===6)brushHit(t,.045*st.brush,5200);
+    else if(step===0||step===4)brushHit(t,.014*st.brush,5200);
+    else if(Math.random()<.3)brushHit(t,.010*st.brush,5800);
+  }
+  // 旋律片段（依階段機率出現；行動階段不出現）
+  const mn=barPlan&&barPlan.melodyAt[step];
+  if(mn){
+    const pool=CHORD_SCALE[type].map(iv=>root+24+iv).filter(m=>m>=65&&m<=84);
+    let idx=pool.reduce((bi,m,i)=>Math.abs(m-lastMelodyMidi)<Math.abs(pool[bi]-lastMelodyMidi)?i:bi,0);
+    idx=Math.max(0,Math.min(pool.length-1,idx+mn[1]));
+    lastMelodyMidi=pool[idx];
+    rhodesNote(lastMelodyMidi,t,beat*mn[2]*1.15,.20,true);
+  }
+}
+function approachNote(root,nextRoot){ // walking bass 第四拍趨近下一小節根音
+  const target=nextRoot+12, cur=root+12;
+  return target+(target>=cur?-1:1);
+}
+function rhodesNote(midi,t,dur,vel,isMelody){ // 多諧波衰減包絡＋低通，近 Rhodes 電鋼琴
+  if(!AC)return; notesScheduled++;
+  const ctx=AC.ctx,f=midiHz(midi);
+  const lp=ctx.createBiquadFilter(); lp.type='lowpass';
+  lp.frequency.value=isMelody?3200:2400; lp.Q.value=.4;
+  const g=ctx.createGain();
+  g.gain.setValueAtTime(0,t);
+  g.gain.linearRampToValueAtTime(vel,t+.008);
+  g.gain.exponentialRampToValueAtTime(Math.max(.0008,vel*.22),t+Math.min(dur,.7));
+  g.gain.exponentialRampToValueAtTime(.0006,t+dur);
+  lp.connect(g).connect(AC.musicIn);
+  [[1,1],[2,.42],[3,.16],[4.01,.06]].forEach(([mult,amp])=>{
+    const o=ctx.createOscillator(); o.type='sine'; o.frequency.value=f*mult;
+    const og=ctx.createGain(); og.gain.value=amp;
+    o.connect(og).connect(lp); o.start(t); o.stop(t+dur+.05); });
+}
+function bassNote(midi,t,dur,vel){
+  if(!AC)return; notesScheduled++;
+  const ctx=AC.ctx,f=midiHz(midi);
+  const lp=ctx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=900;
+  const g=ctx.createGain();
+  g.gain.setValueAtTime(0,t);
+  g.gain.linearRampToValueAtTime(vel,t+.015);
+  g.gain.setTargetAtTime(vel*.55,t+.05,dur/3);
+  g.gain.setTargetAtTime(.0006,t+dur*.82,.06);
+  lp.connect(g).connect(AC.musicIn);
+  [[1,'sine',1],[2,'triangle',.35],[3,'sine',.12]].forEach(([mult,type,amp])=>{
+    const o=ctx.createOscillator(); o.type=type; o.frequency.value=f*mult;
+    const og=ctx.createGain(); og.gain.value=amp;
+    o.connect(og).connect(lp); o.start(t); o.stop(t+dur+.25); });
+}
+function brushHit(t,vel,freq){
+  if(!AC)return; notesScheduled++;
+  const ctx=AC.ctx,src=ctx.createBufferSource(); src.buffer=AC.noiseBuf;
+  src.loop=true;
+  const bp=ctx.createBiquadFilter(); bp.type='bandpass'; bp.frequency.value=freq; bp.Q.value=.7;
+  const g=ctx.createGain(), dur=.16;
+  g.gain.setValueAtTime(0,t);
+  g.gain.linearRampToValueAtTime(vel,t+.045); // 刷的起音較柔
+  g.gain.exponentialRampToValueAtTime(.0005,t+dur);
+  src.connect(bp).connect(g).connect(AC.musicIn);
+  src.start(t,Math.random()*1.5); src.stop(t+dur+.02);
+}
+// ---- 音量三軌控制（設定頁；localStorage 保存、各玩家獨立）----
+let menuHoldUntil=0; // 拖滑桿時暫停選單重渲染，避免滑桿被 poll 重建
+function holdMenu(){ menuHoldUntil=Date.now()+2600; }
+function setAudioVol(track,pct){
+  holdMenu();
+  audioPrefs[track]=Math.max(0,Math.min(100,+pct))/100;
+  if(audioPrefs[track]>0)audioPrefs[track+'Mute']=false;
+  saveAudioPrefs(); applyAudioPrefs(); syncAudioUI();
+}
+function toggleAudioMute(track){
+  holdMenu();
+  audioPrefs[track+'Mute']=!audioPrefs[track+'Mute'];
+  if(track==='sfx')localStorage.setItem('bj-sound',audioPrefs.sfxMute?'0':'1');
+  saveAudioPrefs(); applyAudioPrefs(); syncAudioUI();
+}
+function toggleSound(){ toggleAudioMute('master'); render(); }
+function setAudioStyle(v){
+  if(!AUDIO_STYLES[v])return;
+  holdMenu(); audioPrefs.style=v; saveAudioPrefs();
+  startAudio(); // 選曲風本身是手勢，順便啟動/喚醒
+  if(AC){ // 快速淡出→換參數重排→淡入，聽得出曲風差異
+    const t=AC.ctx.currentTime;
+    AC.musicFade.gain.cancelScheduledValues(t);
+    AC.musicFade.gain.setTargetAtTime(0,t,.09);
+    setTimeout(()=>{ stepInBar=0; barCount=0; barPlan=null;
+      nextStepTime=AC.ctx.currentTime+.06;
+      const t2=AC.ctx.currentTime;
+      AC.musicFade.gain.cancelScheduledValues(t2);
+      AC.musicFade.gain.setTargetAtTime(document.hidden?0:1,t2,.35); },280);
+  }
+  applyAudioPrefs(); syncAudioUI();
+}
+function togglePreview(){ // 試聽：暫時解除音樂靜音並拉到可聽分層 8 秒
+  holdMenu(); startAudio();
+  if(Date.now()<previewUntil){ previewUntil=0; }
+  else previewUntil=Date.now()+8000;
+  applyAudioPrefs(); updateMusicStage(); syncAudioUI();
+  setTimeout(()=>{ applyAudioPrefs(); updateMusicStage(); syncAudioUI(); },8200);
+}
+function syncAudioUI(){
+  document.querySelectorAll('[data-audvol]').forEach(el=>{
+    const tr=el.dataset.audvol;
+    if(document.activeElement!==el)el.value=Math.round(audioPrefs[tr]*100);
+    const lab=document.querySelector('[data-audlab="'+tr+'"]');
+    if(lab)lab.textContent=Math.round(audioPrefs[tr]*100)+'%';
+    const mb=document.querySelector('[data-audmute="'+tr+'"]');
+    if(mb){ mb.textContent=audioPrefs[tr+'Mute']?'已靜音':'靜音';
+      mb.classList.toggle('aud-muted',!!audioPrefs[tr+'Mute']); }
+  });
+  const sel=$('audioStyleSel'); if(sel)sel.value=audioPrefs.style;
+  const pv=$('audioPreviewBtn');
+  if(pv)pv.textContent=Date.now()<previewUntil?'停止試聽':'試聽';
+  const btn=$('soundBtn');
+  if(btn)btn.textContent=audioPrefs.masterMute?'靜音':'聲音開';
+}
+function audioMenuHTML(){
+  const row=(tr,label)=>'<div class="audrow"><span class="audlab">'+label+'</span>'
+    +'<input type="range" min="0" max="100" step="1" data-audvol="'+tr+'" value="'
+    +Math.round(audioPrefs[tr]*100)+'" onpointerdown="holdMenu()" oninput="setAudioVol(\''+tr+'\',this.value)">'
+    +'<span class="audpct" data-audlab="'+tr+'">'+Math.round(audioPrefs[tr]*100)+'%</span>'
+    +'<button class="act audmute" data-audmute="'+tr+'" onclick="toggleAudioMute(\''+tr+'\')">'
+    +(audioPrefs[tr+'Mute']?'已靜音':'靜音')+'</button></div>';
+  return '<h3 style="margin-top:14px">音樂與音效</h3>'
+   +'<div class="audrow"><span class="audlab">背景音樂</span>'
+   +'<select id="audioStyleSel" style="flex:1;min-width:0" onpointerdown="holdMenu()" onchange="setAudioStyle(this.value)">'
+   +Object.entries(AUDIO_STYLES).map(([k,v])=>'<option value="'+k+'"'
+     +(audioPrefs.style===k?' selected':'')+'>'+v.name+'</option>').join('')
+   +'</select><button class="act" id="audioPreviewBtn" onclick="togglePreview()">'
+   +(Date.now()<previewUntil?'停止試聽':'試聽')+'</button></div>'
+   +row('master','總音量')+row('music','音樂音量')+row('sfx','音效音量')
+   +'<p class="note">音樂由程式即時生成（無錄音檔），每位玩家各自獨立、不同步，設定存在此瀏覽器。'
+   +'下注時最輕、行動時只剩和弦律動、開檢查時自動壓低、結算時讓金幣聲突出；'
+   +'放籌碼是塑膠聲，金幣聲只在結算出現。切到背景會自動暫停。</p>';
+}
+// 驗證用狀態查詢（真瀏覽器檢查 AudioContext/排程/分軌/ducking）
+window.__bjAudioState=()=>({started:audioStarted,
+  ctxState:AC?AC.ctx.state:'none',style:audioPrefs.style,bpm:curBpm(),
+  prefs:{...audioPrefs},notesScheduled,barCount,progIdx,lastMotif,
+  phase:S?S.phase:null,stageFactor,
+  gains:AC?{master:AC.master.gain.value,musicUser:AC.musicUser.gain.value,
+    musicStage:AC.musicStage.gain.value,duck:AC.musicDuck.gain.value,
+    fade:AC.musicFade.gain.value,sfx:AC.sfx.gain.value}:null,
+  duckMin,lastDuckAt,previewing:Date.now()<previewUntil,
+  checkOpen:!!($('checkPanel')&&$('checkPanel').classList.contains('open'))});
+// 音效：塑膠籌碼聲 vs 結算金幣聲（全部走音效軌）
+function beep(f,d){ try{ startAudio(); if(!AC)return;
+  const ctx=AC.ctx,o=ctx.createOscillator(),g=ctx.createGain();
+  o.frequency.value=f; o.type='sine';
+  g.gain.setValueAtTime(.12,ctx.currentTime);
+  g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+d);
+  o.connect(g).connect(AC.sfx); o.start(); o.stop(ctx.currentTime+d);}catch(e){} }
 function noiseBurst(dur,freq,gain,type){
-  if(!soundOn)return;try{
-    const ctx=beep.ctx||(beep.ctx=new (window.AudioContext||window.webkitAudioContext)());
-    if(ctx.state==='suspended')ctx.resume();
-    const len=ctx.sampleRate*dur,buf=ctx.createBuffer(1,len,ctx.sampleRate),d=buf.getChannelData(0);
-    for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);
-    const src=ctx.createBufferSource();src.buffer=buf;
-    const f=ctx.createBiquadFilter();f.type=type||'bandpass';f.frequency.value=freq;f.Q.value=1.1;
-    const g=ctx.createGain();g.gain.setValueAtTime(gain,ctx.currentTime);
-    g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+dur);
-    src.connect(f).connect(g).connect(ctx.destination);src.start();
+  try{ startAudio(); if(!AC)return;
+    const ctx=AC.ctx,src=ctx.createBufferSource(); src.buffer=AC.noiseBuf; src.loop=true;
+    const f=ctx.createBiquadFilter(); f.type=type||'bandpass'; f.frequency.value=freq; f.Q.value=1.1;
+    const g=ctx.createGain(),t=ctx.currentTime;
+    g.gain.setValueAtTime(gain,t);
+    g.gain.exponentialRampToValueAtTime(.001,t+dur);
+    src.connect(f).connect(g).connect(AC.sfx);
+    src.start(t,Math.random()*1.5); src.stop(t+dur+.02);
   }catch(e){}
 }
 function chipSound(){noiseBurst(.07,2600,.20);setTimeout(()=>noiseBurst(.05,3400,.13),45);}
@@ -1935,6 +2292,7 @@ function launchFx(events){
   }
 }
 function settleSequence(){
+  duckMusic(animMode==='full'?2600:1600);
   const m=me();if(!m)return;
   const r=S.review;
   const title=r?(r.dealerBj?'莊家 Blackjack':r.dealerTotal>21?'莊家爆牌！':'莊家 '+r.dealerTotal+' 點'):'本局結算';
