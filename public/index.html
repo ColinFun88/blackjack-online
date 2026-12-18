@@ -84,8 +84,12 @@ button{font-family:inherit;cursor:pointer}
 /* 面板 */
 .panel{position:absolute;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:40}
 .panel.open{display:flex}
-.panel .box{width:min(600px,96%);max-height:94%;overflow:auto;padding:16px;background:rgba(8,32,25,.97);border:1px solid #d4af37;border-radius:14px}
+.panel .box{width:min(600px,96%);max-height:94%;overflow:auto;padding:16px;background:rgba(8,32,25,.97);border:1px solid #d4af37;border-radius:14px;
+ overscroll-behavior:contain;overflow-anchor:none}
 .panel h3{margin:0 0 10px;color:#e8c96a}
+.panel .box>h3{position:sticky;top:-16px;z-index:5;margin:-16px -16px 10px;padding:14px 16px 10px;
+ background:rgba(6,14,28,.985);border-bottom:1px solid rgba(232,201,106,.35)}
+.panelClose{float:right;padding:6px 14px;font-size:13px;margin-left:10px}
 .panel table{width:100%;border-collapse:collapse;font-size:13px}
 .panel td,.panel th{padding:5px 6px;border-bottom:1px solid #ffffff22;text-align:right}
 .panel td:first-child,.panel th:first-child{text-align:left}
@@ -94,11 +98,11 @@ button{font-family:inherit;cursor:pointer}
 .setrow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0;font-size:14px}
 .audrow{display:flex;align-items:center;gap:10px;margin:10px 0;font-size:14px}
 .audrow .audlab{flex:0 0 64px;font-weight:700}
-.audrow input[type=range]{flex:1;min-width:0;height:32px;accent-color:#e8c96a}
+.audrow input[type=range]{flex:1;min-width:0;height:32px;accent-color:#e8c96a;touch-action:pan-y}
 .audrow .audpct{flex:0 0 44px;text-align:right;color:#ffe27a;font-variant-numeric:tabular-nums}
 .audrow .audmute{flex:0 0 64px}
 .audrow .aud-muted{border-color:#ff8f8f;color:#ffb3b3}
-#chatLog{height:170px;overflow:auto;font-size:13px;margin-bottom:8px}
+#chatLog{height:170px;overflow:auto;font-size:13px;margin-bottom:8px;overscroll-behavior:contain;overflow-anchor:none}
 #chatLog div{margin:3px 0}
 #toast{position:absolute;top:50px;left:50%;transform:translateX(-50%);padding:8px 16px;z-index:60;display:none;font-size:14px;max-width:92%}
 #flyLayer{position:absolute;inset:0;pointer-events:none;z-index:20;overflow:hidden}
@@ -547,9 +551,9 @@ html,body{background:#04070f}
 </div>
 <div id="toast" class="glass"></div>
 
-<div class="panel" id="menuPanel"><div class="box"><h3>選單</h3><div id="menuBody"></div>
+<div class="panel" id="menuPanel"><div class="box"><h3>選單<button class="act panelClose" onclick="closePanels()">關閉 ✕</button></h3><div id="menuBody"></div>
 <button class="ghostbtn" onclick="closePanels()">關閉</button></div></div>
-<div class="panel" id="topupPanel"><div class="box"><h3>調整籌碼</h3>
+<div class="panel" id="topupPanel"><div class="box"><h3>調整籌碼<button class="act panelClose" onclick="closePanels()">關閉 ✕</button></h3>
 <p id="topupInfo" class="note"></p>
 <button class="menuitem" onclick="topup('add',10000)">＋10,000</button>
 <button class="menuitem" onclick="topup('add',50000)">＋50,000</button>
@@ -558,13 +562,13 @@ html,body{background:#04070f}
 <button class="act" onclick="topup('set',+document.getElementById('setBal').value)">設定</button></span></div>
 <button class="menuitem" onclick="topup('reset',0)">重置為 10,000</button>
 <button class="ghostbtn" onclick="closePanels()">關閉</button></div></div>
-<div class="panel" id="checkPanel"><div class="box"><h3>檢查本局（只看自己，不凍結全桌）</h3>
+<div class="panel" id="checkPanel"><div class="box"><h3>檢查本局（只看自己，不凍結全桌）<button class="act panelClose" onclick="closePanels()">關閉 ✕</button></h3>
 <div id="checkBody"></div><button class="ghostbtn" onclick="closePanels()">關閉</button></div></div>
-<div class="panel" id="reviewPanel"><div class="box"><h3>覆盤本局</h3>
+<div class="panel" id="reviewPanel"><div class="box"><h3>覆盤本局<button class="act panelClose" onclick="closePanels()">關閉 ✕</button></h3>
 <div id="reviewBody"></div><button class="ghostbtn" onclick="closePanels()">關閉</button></div></div>
-<div class="panel" id="statsPanel"><div class="box"><h3>個人統計・歷史・成就（存在此瀏覽器）</h3>
+<div class="panel" id="statsPanel"><div class="box"><h3>個人統計・歷史・成就（存在此瀏覽器）<button class="act panelClose" onclick="closePanels()">關閉 ✕</button></h3>
 <div id="statsBody"></div><button class="ghostbtn" onclick="closePanels()">關閉</button></div></div>
-<div class="panel" id="chatPanel"><div class="box"><h3>同桌聊天</h3>
+<div class="panel" id="chatPanel"><div class="box"><h3>同桌聊天<button class="act panelClose" onclick="closePanels()">關閉 ✕</button></h3>
 <div id="chatLog"></div>
 <div style="display:flex;gap:6px;margin-bottom:8px">
 <button class="act" onclick="quickChat('👍 好牌！')">👍</button>
@@ -827,13 +831,13 @@ function render(){
   renderShoeInfo(); renderEventOverlay(); recordStats();
   launchFx(fxEvents);
   updateCamera();
-  if($('checkPanel').classList.contains('open')) renderCheck();
-  if($('reviewPanel').classList.contains('open')) renderReview();
-  if($('chatPanel').classList.contains('open')) renderChat();
-  if($('menuPanel').classList.contains('open')&&Date.now()>menuHoldUntil
-    &&!(document.activeElement&&$('menuBody').contains(document.activeElement)
-      &&/INPUT|SELECT/.test(document.activeElement.tagName))) renderMenu();
-  if($('statsPanel').classList.contains('open')) renderStats();
+  // 抽屜重畫一律保存捲動；使用者正在該抽屜內操作（拖滑桿/捲動/輸入）時暫停重畫，
+  // 避免 poll 重建 DOM 打斷手勢或讓捲動跳回最上方。切換抽屜時 openPanel 才回頂。
+  if($('checkPanel').classList.contains('open')&&!panelBusy('checkPanel')) renderCheck();
+  if($('reviewPanel').classList.contains('open')&&!panelBusy('reviewPanel')) renderReview();
+  if($('chatPanel').classList.contains('open')&&!panelBusy('chatPanel')) renderChat();
+  if($('menuPanel').classList.contains('open')&&!panelBusy('menuPanel')) renderMenu();
+  if($('statsPanel').classList.contains('open')&&!panelBusy('statsPanel')) renderStats();
 }
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function settleFx(m){ /* 結算動畫改由 settleSequence 處理 */ if(true)return;
@@ -926,16 +930,78 @@ function placeFollow(id){ if(me()&&me().resting){ toast('休息中，先取消�
   const chipEl=document.querySelector('.chip.sel');
   if(chipEl)flyChips(localCenter(chipEl),seatCenter(id),1,fmt(selChip),'#9fd8ff',0);
   act('bet',{zone:'follow',targetId:id,amount:selChip}); }
-async function topup(mode,amount){ await act('topup',{mode,amount}); closePanels(); }
+// ---------- 抽屜/面板捲動保存與操作中暫停重畫 ----------
+// 同一抽屜內改值或 poll 重畫前保存捲動位置、重畫後還原；切換不同抽屜才回頂（openPanel）。
+// 拖滑桿、手指捲動、選單/輸入框聚焦期間不重建該抽屜 DOM，手勢不被打斷。
+const panelHoldUntilMap={}; let panelPointerPanelId=null;
+function panelBox(id){ const p=$(id); return p?p.querySelector('.box'):null; }
+function capturePanelScroll(id){ const box=panelBox(id); if(!box) return null;
+  const nested={};
+  box.querySelectorAll('[id]').forEach(el=>{
+    if(el.scrollTop||el.scrollLeft||el.scrollHeight>el.clientHeight+1)
+      nested[el.id]={top:el.scrollTop,left:el.scrollLeft}; });
+  return {top:box.scrollTop,left:box.scrollLeft,nested}; }
+function restorePanelScroll(id,snap){ if(!snap) return; const box=panelBox(id); if(!box) return;
+  const apply=()=>{ box.scrollTop=snap.top; box.scrollLeft=snap.left;
+    for(const eid in snap.nested){ const el=$(eid);
+      if(el){ el.scrollTop=snap.nested[eid].top; el.scrollLeft=snap.nested[eid].left; } } };
+  apply(); requestAnimationFrame(apply); }
+function withPanelScroll(id,fn){ const snap=capturePanelScroll(id);
+  const r=fn(); restorePanelScroll(id,snap); return r; }
+function holdPanel(id,ms){ if(id) panelHoldUntilMap[id]=
+  Math.max(panelHoldUntilMap[id]||0,Date.now()+(ms||900)); }
+function panelBusy(id){
+  if(panelPointerPanelId===id) return true; // 手指/滑鼠還按在這個抽屜裡（拖滑桿或捲動中）
+  if(Date.now()<(panelHoldUntilMap[id]||0)) return true;
+  if(id==='menuPanel'){
+    if(Date.now()<menuHoldUntil) return true; // 音量/曲風控制的既有 hold
+    const ae=document.activeElement; // 設定抽屜重建會銷毀聚焦中的控件，聚焦時不重畫
+    if(ae&&$('menuPanel').contains(ae)&&(ae.tagName==='SELECT'||ae.tagName==='TEXTAREA'
+      ||(ae.tagName==='INPUT'&&!/^(checkbox|radio|button|submit)$/.test(ae.type)))) return true;
+  }
+  return false; }
+document.addEventListener('pointerdown',e=>{
+  const p=e.target&&e.target.closest?e.target.closest('.panel'):null;
+  if(p) panelPointerPanelId=p.id; },true);
+['pointerup','pointercancel'].forEach(ev=>document.addEventListener(ev,()=>{
+  if(panelPointerPanelId){ holdPanel(panelPointerPanelId,300); panelPointerPanelId=null; } },true));
+document.addEventListener('input',e=>{
+  const p=e.target&&e.target.closest?e.target.closest('.panel'):null;
+  if(p&&p.id==='menuPanel') holdPanel(p.id,900); },true);
+document.addEventListener('change',e=>{
+  const p=e.target&&e.target.closest?e.target.closest('.panel'):null;
+  if(!p||p.id!=='menuPanel') return;
+  holdPanel(p.id,900);
+  const t=e.target; // 選完就放開焦點，之後 poll 才能以保存捲動的方式同步最新值
+  if(t.tagName==='SELECT'||(t.tagName==='INPUT'&&t.type==='checkbox'))
+    setTimeout(()=>{ try{t.blur();}catch(err){} },0); },true);
+async function topup(mode,amount){
+  const snapTopup=capturePanelScroll('topupPanel'), snapMenu=capturePanelScroll('menuPanel');
+  await act('topup',{mode,amount});
+  // 不關抽屜：加籌碼可連按、停在原位，只就地更新餘額顯示（重畫也已保存捲動）
+  const m=S?me():null;
+  if(m){ $('topupInfo').textContent='目前餘額 '+fmt(m.balance)
+      +(S.settings.allowTopup||isHost()?'':'（房主已關閉隊友自行加碼）');
+    const mb=$('menuBalance'); if(mb) mb.textContent=fmt(m.balance); }
+  restorePanelScroll('topupPanel',snapTopup);
+  restorePanelScroll('menuPanel',snapMenu); }
 function openPanel(id){ closePanels(); $(id).classList.add('open'); updateMusicStage();
   if(id==='menuPanel')renderMenu(); if(id==='checkPanel')renderCheck();
-  if(id==='reviewPanel')renderReview(); if(id==='chatPanel')renderChat(); if(id==='statsPanel')renderStats();
+  if(id==='reviewPanel')renderReview(); if(id==='chatPanel')renderChat(true); if(id==='statsPanel')renderStats();
   if(id==='topupPanel'){const m=me();$('topupInfo').textContent='目前餘額 '+fmt(m.balance)
-    +(S.settings.allowTopup||isHost()?'':'（房主已關閉隊友自行加碼）');} }
+    +(S.settings.allowTopup||isHost()?'':'（房主已關閉隊友自行加碼）');}
+  const box=panelBox(id); if(box){ box.scrollTop=0; box.scrollLeft=0; } } // 切換抽屜回頂
 function closePanels(){document.querySelectorAll('.panel').forEach(p=>p.classList.remove('open')); updateMusicStage();}
-function renderChat(){ $('chatLog').innerHTML=S.chat.map(c=>'<div><b>'+escapeHtml(c.name)+'：</b>'
-  +escapeHtml(c.text)+'</div>').join('')||'<div class="note">還沒有訊息</div>';
-  $('chatLog').scrollTop=99999; }
+function renderChat(forceBottom){
+  const log=$('chatLog'), snap=capturePanelScroll('chatPanel');
+  const nearBottom=!log||log.scrollHeight-log.scrollTop-log.clientHeight<48;
+  log.innerHTML=S.chat.map(c=>'<div><b>'+escapeHtml(c.name)+'：</b>'
+    +escapeHtml(c.text)+'</div>').join('')||'<div class="note">還沒有訊息</div>';
+  // 正在往上看舊訊息時不強制跳到底；已在底部或剛打開才跟到最新
+  if(forceBottom||nearBottom) log.scrollTop=99999;
+  else if(snap&&snap.nested.chatLog) log.scrollTop=snap.nested.chatLog.top;
+  const box=panelBox('chatPanel');
+  if(box&&snap){ box.scrollTop=snap.top; box.scrollLeft=snap.left; } }
 function sendChat(){const v=$('chatInput').value.trim();if(v){act('chat',{text:v});$('chatInput').value='';}}
 function quickChat(t){act('chat',{text:t});}
 // ---------- 互動感：檯邊話氣泡佇列（同時最多2個、同側相鄰座位不同時、不刷聊天頻道） ----------
@@ -997,10 +1063,15 @@ window.__bjShowTalk=(seatId,text)=>{ const pos=seatPosById[seatId];
   showBubble({seatId,text:text||'測試氣泡',cat:'__test'},pos); return true; };
 window.__bjTalkState=()=>({freq:talkFreq,visible:talkVisible.size,queue:talkQueue.length,
   shown:talkShownLog.slice(),posById:{...seatPosById}});
-function renderMenu(){
+function renderMenu(){ withPanelScroll('menuPanel',renderMenuInner); }
+function renderMenuInner(){
   const s=S.settings; let h='';
   h+='<p class="note">房間邀請碼 <b style="color:#ffe27a;font-size:18px">'+S.code+'</b>　<button class="act" onclick="copyInvite()">複製邀請連結</button></p>';
   h+=audioMenuHTML();
+  h+='<div class="setrow"><span>籌碼餘額 <b id="menuBalance" style="color:#ffe27a">'+fmt(me().balance)+'</b>'
+    +(s.allowTopup||isHost()?'':'<br><span class="note">房主已關閉隊友自行加碼</span>')+'</span><span>'
+    +'<button class="act" onclick="topup(\'add\',10000)">＋10,000 籌碼</button> '
+    +'<button class="act" onclick="openPanel(\'topupPanel\')">調整…</button></span></div>';
   h+='<div class="setrow"><span>動畫質感</span><select id="animSelMenu" onchange="setAnimMode(this.value)">'
     +'<option value="full"'+(animMode==='full'?' selected':'')+'>完整</option>'
     +'<option value="simple"'+(animMode==='simple'?' selected':'')+'>簡化</option>'
@@ -1063,7 +1134,8 @@ function setSetting(k,v){ const o={}; o[k]=v; act('settings',o); }
 async function leaveRoom(){ await act('leave'); S=null; code=null; token=null;
   localStorage.removeItem('bj-code'); localStorage.removeItem('bj-token');
   closePanels(); $('game').style.display='none'; $('lobby').style.display='flex'; }
-function renderReview(){
+function renderReview(){ withPanelScroll('reviewPanel',renderReviewInner); }
+function renderReviewInner(){
   const r=S.review;
   if(!r){ $('reviewBody').innerHTML='<p class="note">本局尚未結算。結算後這裡會顯示逐人結果、決策偏離基本策略標示與全隊損益。</p>'; return; }
   let h='<p class="note">第 '+r.round+' 局 · 莊家 '+r.dealerTotal+(r.dealerBj?'（Blackjack）':'')
@@ -1149,7 +1221,8 @@ function hitEV(counts, tot, soft, distFn){
   return rec(tot,soft);
 }
 function dec(c,i){const n=c.slice();n[i]--;return n;}
-function renderCheck(){
+function renderCheck(){ withPanelScroll('checkPanel',renderCheckInner); }
+function renderCheckInner(){
   const m=me(); const counts=S.unknownCounts;
   const up=S.dealer[0];
   const decksLeft=Math.max(.5,(S.shoeLeft||52)/52);
@@ -1561,7 +1634,8 @@ function recordStats(){
   if(S.pendingEvent)unlock('shuffle');
   saveStats(st);
 }
-function renderStats(){
+function renderStats(){ withPanelScroll('statsPanel',renderStatsInner); }
+function renderStatsInner(){
   const st=loadStats();
   if(!st||(!st.rounds&&!st.restRounds)){ $('statsBody').innerHTML='<p class="note">尚無紀錄。打完一局後這裡會累積你的局數、損益曲線、邊注損益與成就，存在此瀏覽器，重開接續（換裝置不跟隨）。</p>'; return; }
   let h='<table><tr><th>累計局數</th><th>休息局</th><th>總損益</th><th>邊注損益</th><th>勝/負局</th></tr><tr>'
